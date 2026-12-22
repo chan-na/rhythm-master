@@ -239,3 +239,30 @@ a {
   border-radius: 10px;
   background: color-mix(in srgb, #e8590c 12%, transparent);
 }
+
+.backup h2 {
+  font-size: 1.2rem;
+  margin: 1.6rem 0 0.2rem;
+}
+
+.file {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.file input {
+  display: none;
+}
+
+.export-summary {
+  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  margin-top: 0.6rem;
+}
+
+.bad {
+  color: #e03131;
+}

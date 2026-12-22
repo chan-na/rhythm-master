@@ -4,4 +4,4 @@ import './score/score.css';
 import { mountApp } from './app/app.ts';
 
 const app = document.querySelector<HTMLElement>('#app');
-if (app) mountApp(app);
+if (app) void mountApp(app);

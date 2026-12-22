@@ -20,14 +20,16 @@ import type { DrumPart, Pattern } from '../schema/types.ts';
 import { GRADE_MARK, ScoreOverlay } from '../score/overlay.ts';
 import { type TimedAnchor, playheadX, timeAnchors } from '../score/playhead.ts';
 import { type RenderResult, renderScore } from '../score/render.ts';
-import { loadSettings } from '../store/settings.ts';
-import { loadProgress, recordAttempt, saveReport, type Progress } from './progress.ts';
+import { type Best, type ExportFile, Store, requestPersist, storagePressure } from '../store/db.ts';
+import type { Settings } from '../store/settings.ts';
 
 const COURSE_LABEL: Record<string, string> = { drum: '드럼 코스', meter: '박자 연습', groove: '리듬 연습', custom: '내 패턴' };
 const BEAT_SYMBOL: Record<string, string> = { quarter: '♩', 'dotted-quarter': '♩.', eighth: '♪', half: '𝅗𝅥' };
 
-const settings = loadSettings();
-let progress: Progress = loadProgress();
+let store: Store;
+let settings: Settings;
+let best: Record<string, Best> = {};
+let storageError: string | null = null;
 let engine: AudioEngine | null = null;
 let hub: InputHub | null = null;
 let session: Session | null = null;
@@ -43,7 +45,18 @@ function stars(n: number): string {
 }
 
 // ── 홈 ──────────────────────────────────────────────
-export function mountApp(root: HTMLElement): void {
+export async function mountApp(root: HTMLElement): Promise<void> {
+  try {
+    store = await Store.open();
+    await store.migrateFromLocalStorage();
+    settings = await store.getSettings();
+    best = await store.getProgress();
+  } catch (e) {
+    // IndexedDB를 못 열면(사생활 보호 모드 등) 이번 세션만 메모리로 돌고, 알린다
+    storageError = `기록을 저장할 수 없어요(${(e as Error).message}). 이 창을 닫으면 진도가 사라져요.`;
+    const { defaults } = await import('../store/settings.ts');
+    settings = defaults();
+  }
   const showHome = () => {
     const courses = ['drum', 'meter'].filter((c) => PATTERNS.some((p) => p.course === c));
     root.innerHTML = `
@@ -51,19 +64,31 @@ export function mountApp(root: HTMLElement): void {
         <h1>RhythmMaster</h1>
         <p class="lead">악보를 읽고, 파트마다 정확한 박자에 쳐서 그루브를 익혀요.</p>
         ${settings.calibration.calibrated ? '' : '<p class="calib-hint">소리·화면 지연을 아직 안 맞췄어요. <a href="tools/input.html">캘리브레이션</a>을 하면 판정이 정확해져요.</p>'}
+        ${storageError ? `<p class="calib-hint bad">${esc(storageError)}</p>` : ''}
       </header>
       ${courses
         .map(
           (c) => `<section class="course"><h2>${COURSE_LABEL[c]}</h2><ol class="levels">${PATTERNS.filter((p) => p.course === c)
             .map((p) => {
-              const best = progress.best[p.id];
-              return `<li><button type="button" class="pattern" data-id="${esc(p.id)}"><span class="lv">${p.level ?? ''}단계</span> <span class="ttl">${esc(p.title ?? p.id)}</span> <span class="stars" aria-label="별 ${best?.stars ?? 0}개">${stars(best?.stars ?? 0)}</span>${best?.sight ? ' <span class="badge">초견</span>' : ''}</button></li>`;
+              const b = best[p.id];
+              return `<li><button type="button" class="pattern" data-id="${esc(p.id)}"><span class="lv">${p.level ?? ''}단계</span> <span class="ttl">${esc(p.title ?? p.id)}</span> <span class="stars" aria-label="별 ${b?.stars ?? 0}개">${stars(b?.stars ?? 0)}</span>${b?.sight ? ' <span class="badge">초견</span>' : ''}</button></li>`;
             })
             .join('')}</ol></section>`,
         )
         .join('')}
+      <section class="backup">
+        <h2>기록</h2>
+        <p class="note">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 백업하려면 내보내기 파일을 쓰세요.</p>
+        <div class="row">
+          <button type="button" id="export">기록 내보내기</button>
+          <label class="file">기록 가져오기 <input type="file" id="import" accept="application/json,.json" /></label>
+        </div>
+        <div id="backup-out"></div>
+      </section>
       <footer class="app-foot"><a href="tools/input.html">입력·캘리브레이션</a> · <a href="tools/pattern.html">패턴 도구</a> · 빌드 ${__BUILD_TIME__}</footer>
     `;
+    root.querySelector('#export')!.addEventListener('click', () => exportFlow(root.querySelector('#backup-out')!));
+    root.querySelector<HTMLInputElement>('#import')!.addEventListener('change', (e) => importFlow(e.target as HTMLInputElement, root.querySelector('#backup-out')!, showHome));
     root.querySelectorAll<HTMLButtonElement>('.pattern').forEach((b) => b.addEventListener('click', () => openPractice(root, PATTERNS.find((p) => p.id === b.dataset.id)!, showHome)));
   };
   showHome();
@@ -233,7 +258,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
     lastResult = buildRecord(judge, ctx);
     const { record, summary } = lastResult;
     const counted = pattern.id === base.id; // 구간 반복은 진도에 넣지 않는다
-    progress = recordAttempt(progress, record, counted);
+    saveAttempt(record, counted);
     const res = $('#result');
     const t = summary.tally;
     const partLine = Object.entries(summary.byPart)
@@ -290,7 +315,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
       else back();
     });
     res.querySelector('#report')?.addEventListener('click', (ev) => {
-      saveReport({
+      void store?.addReport({
         attempt: record,
         calibration: settings.calibration,
         outputLatency: engine?.outputLatency ?? null,
@@ -430,4 +455,69 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
   draw();
   buildPads();
   setState('idle');
+}
+
+/** 시도 저장. 처음 클리어하면 지속 저장 권한을 요청한다(잃을 것이 생긴 순간). */
+function saveAttempt(record: AttemptRecord, counted: boolean): void {
+  if (!store) return;
+  store
+    .addAttempt(record, counted)
+    .then(async (r) => {
+      best = r.best;
+      if (r.firstClear) await requestPersist();
+      if (await storagePressure()) console.warn('저장 공간이 거의 찼어요');
+    })
+    .catch((e) => {
+      storageError = `기록을 저장하지 못했어요(${(e as Error).message}).`;
+      alert(storageError);
+    });
+}
+
+function download(name: string, text: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** 원버튼 내보내기: 무엇이 나가는지 요약을 먼저 보여주고 받는다(8장). */
+async function exportFlow(out: HTMLElement): Promise<void> {
+  if (!store) return;
+  const file = await store.exportAll({
+    ua: navigator.userAgent,
+    platform: (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? '',
+    inputMethods: [...new Set(['keyboard', 'touch', ...(settings.profiles.length > 1 ? ['midi'] : [])])],
+  });
+  out.innerHTML = `
+    <div class="export-summary">
+      <p><b>내보낼 내용</b> — 이름·이메일 같은 개인 정보는 없어요.</p>
+      <ul>
+        <li>익명 번호 1개(기기를 옮겨도 같은 사람으로 이어 보기 위한 것)</li>
+        <li>시도 기록 ${file.attempts.length}개(음표별 판정·오차), 판정 리포트 ${file.reports.length}개</li>
+        <li>진도 ${Object.keys(file.progress).length}개 패턴, 키 배치·전자드럼 프로필, 내 패턴 ${file.customPatterns.length}개</li>
+        <li>캘리브레이션 기록 ${file.calibration.history.length}개, 브라우저 정보</li>
+      </ul>
+      <div class="row"><button type="button" class="primary" id="do-export">파일로 받기</button></div>
+    </div>`;
+  out.querySelector('#do-export')!.addEventListener('click', () => {
+    const date = new Date().toISOString().slice(0, 10);
+    download(`rhythmmaster-${date}.json`, JSON.stringify(file));
+    out.innerHTML = '<p class="note">파일을 받았어요.</p>';
+  });
+}
+
+async function importFlow(input: HTMLInputElement, out: HTMLElement, refresh: () => void): Promise<void> {
+  const f = input.files?.[0];
+  if (!f || !store) return;
+  try {
+    const file = JSON.parse(await f.text()) as ExportFile;
+    if (!confirm(`이 브라우저의 기록을 파일의 기록(시도 ${file.attempts?.length ?? 0}개)으로 바꿀까요? 캘리브레이션은 이 기기에서 다시 재야 해요.`)) return;
+    await store.importAll(file);
+    settings = await store.getSettings();
+    best = await store.getProgress();
+    refresh();
+  } catch (e) {
+    out.innerHTML = `<p class="bad">가져오지 못했어요: ${esc((e as Error).message)}</p>`;
+  }
 }

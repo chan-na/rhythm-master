@@ -21,9 +21,21 @@ import { learnNote, midiSupported } from '../input/midi.ts';
 import type { HitEvent, InputDevice } from '../input/types.ts';
 import { DRUM_PARTS, PARTS } from '../schema/constants.ts';
 import type { DrumPart } from '../schema/types.ts';
-import { type SpikeRun, loadSettings, saveSettings } from '../store/settings.ts';
+import { Store } from '../store/db.ts';
+import { type Settings, type SpikeRun, defaults } from '../store/settings.ts';
 
-const settings = loadSettings();
+// 설정은 IndexedDB에서 읽는다. 읽기 전에는 기본값(시작 버튼을 누를 때 다 읽혀 있다).
+const settings: Settings = defaults();
+let store: Store | null = null;
+const ready = Store.open()
+  .then(async (s) => {
+    store = s;
+    await s.migrateFromLocalStorage();
+    Object.assign(settings, await s.getSettings());
+  })
+  .catch(() => {
+    /* 저장 불가: 이번 세션만 */
+  });
 const root = document.querySelector<HTMLElement>('#tool')!;
 
 root.innerHTML = `
@@ -134,7 +146,7 @@ function renderStatus(): void {
 }
 
 function persist(): void {
-  saveSettings(settings);
+  void store?.saveSettings(settings);
   renderStatus();
   renderSpike();
 }
@@ -287,6 +299,7 @@ $('#visual-pulse').addEventListener('click', async (e) => {
     c.calibrated = true;
     c.measuredAt = Date.now();
     persist();
+    void store?.addCalibration(c, 'visual-pulse', r.iqr);
   }
   $('#visual-pulse-out').innerHTML = `<p class="${r.accepted ? 'good' : 'bad'}">${r.accepted ? '채택' : '흩어짐이 커요'} · S_v = ${r.sumMs.toFixed(0)}ms · 흩어짐(IQR) ${r.iqr.toFixed(0)}ms${
     c.sA === null ? ' · ①을 먼저 하면 정렬값이 계산돼요' : ''
@@ -361,6 +374,7 @@ simRecord.addEventListener('click', () => {
       c.calibrated = true;
       c.measuredAt = Date.now();
       persist();
+      void store?.addCalibration(c, 'visual-simultaneity', r.spreadMs);
     }
     msg += ` → <span class="${r.accepted ? 'good' : 'bad'}">a = ${r.aMs.toFixed(0)}ms, 편차 ${r.spreadMs.toFixed(0)}ms ${r.accepted ? '채택' : '편차가 커요'}</span>`;
     simRunning = false;
@@ -479,6 +493,7 @@ window.addEventListener(
 
 // ── 시작 ─────────────────────────────────────────────
 $('#start').addEventListener('click', async () => {
+  await ready;
   const { AudioEngine } = await import('../audio/engine.ts');
   engine = await AudioEngine.create();
   hub = new InputHub(engine.bridge, { mode: 'parts', keyMap: settings.keyMap, profiles: settings.profiles });
@@ -488,7 +503,7 @@ $('#start').addEventListener('click', async () => {
     currentDeviceName = m.deviceName;
     if (!learning) return;
     const name = m.deviceName;
-    const idx = settings.profiles.findIndex((p) => p.deviceNames.includes(name));
+    const idx = settings.profiles.findIndex((p: { deviceNames: string[] }) => p.deviceNames.includes(name));
     const base = idx >= 0 ? settings.profiles[idx] : { ...hub.activeProfiles.get(name)!, name, deviceNames: [name] };
     const next = learnNote(base, m.note, { part: learning });
     if (idx >= 0) settings.profiles[idx] = next;
@@ -534,7 +549,7 @@ $('#copy').addEventListener('click', async () => {
 });
 
 $('#reset').addEventListener('click', () => {
-  settings.calibration = loadSettings({ getItem: () => null } as unknown as Storage).calibration;
+  settings.calibration = defaults().calibration;
   persist();
 });
 
