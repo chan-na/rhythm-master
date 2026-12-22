@@ -47,8 +47,13 @@ function fakeEngine() {
 
 function fakeHub() {
   const listeners: ((h: HitEvent) => void)[] = [];
+  const lost: ((name: string) => void)[] = [];
   return {
-    hub: { onHit: (fn: (h: HitEvent) => void) => (listeners.push(fn), () => listeners.splice(listeners.indexOf(fn), 1)) } as unknown as InputHub,
+    hub: {
+      onHit: (fn: (h: HitEvent) => void) => (listeners.push(fn), () => listeners.splice(listeners.indexOf(fn), 1)),
+      onDeviceLost: (fn: (name: string) => void) => (lost.push(fn), () => {}),
+    } as unknown as InputHub,
+    loseDevice: () => lost.forEach((f) => f('TD-07')),
     hit: (audioTime: number, part?: HitEvent['part']) => listeners.forEach((f) => f({ time: audioTime, part, velocity: null, device: 'keyboard', source: 'test' })),
   };
 }
@@ -117,6 +122,18 @@ describe('시도 흐름', () => {
     interrupt();
     expect(states).toEqual(['countIn', 'playing', 'interrupted', 'idle']);
     expect(s.judge).toBeNull();
+  });
+
+  it('연주 중 MIDI 장치가 끊기면 interrupted', () => {
+    const p = PATTERNS.find((x) => x.id === 'meter-01-01')!;
+    const { engine } = fakeEngine();
+    const { hub, loseDevice } = fakeHub();
+    const s = new Session(engine, hub);
+    const states: GameState[] = [];
+    s.start({ pattern: p, bpm: 120, track: 'practice', preset: 'default', metronome: false, hitSound: false, alignment: { a: 0, v: 0, k: 0 }, calibrated: true }, { onState: (st) => states.push(st) });
+    runFrames(now + 3);
+    loseDevice();
+    expect(states.slice(-2)).toEqual(['interrupted', 'idle']);
   });
 
   it('부분 연습: 앱이 치지 않는 파트를 연주하고, 기록은 별점 없이 남는다', () => {

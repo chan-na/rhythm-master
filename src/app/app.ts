@@ -9,6 +9,7 @@ import { attendanceStreak, dailyPlan, drillPatterns } from '../learn/review.ts';
 import { assertValidPattern } from '../schema/validate.ts';
 import { annotatePattern } from '../schema/infer.ts';
 import { openEditor } from './editor.ts';
+import { installHint, promptInstall } from './install.ts';
 import { customSection, dailyCard, habitCard, resultDetail } from './learn-ui.ts';
 import { Session, allParts, worstBar } from '../game/session.ts';
 import { buildRecord, type AttemptRecord } from '../game/record.ts';
@@ -216,6 +217,7 @@ export async function mountApp(root: HTMLElement): Promise<void> {
       <section class="backup">
         <h2>기록</h2>
         <p class="note">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 백업하려면 내보내기 파일을 쓰세요.</p>
+        ${installHint(settings.installHintDismissed)}
         <div class="row">
           <button type="button" id="export">기록 내보내기</button>
           <label class="file">기록 가져오기 <input type="file" id="import" accept="application/json,.json" /></label>
@@ -268,6 +270,14 @@ export async function mountApp(root: HTMLElement): Promise<void> {
         back: home,
       });
     root.querySelector('#new-custom')?.addEventListener('click', () => edit());
+    root.querySelector('#install')?.addEventListener('click', async () => {
+      if (await promptInstall()) home();
+    });
+    root.querySelector('#install-close')?.addEventListener('click', () => {
+      settings.installHintDismissed = true;
+      void store?.saveSettings(settings);
+      root.querySelector('.install-hint')?.remove();
+    });
     root.querySelectorAll<HTMLButtonElement>('.custom-row .edit').forEach((b) => b.addEventListener('click', () => edit(findPattern(b.dataset.id!))));
     root.querySelectorAll<HTMLButtonElement>('.custom-row .del').forEach((b) =>
       b.addEventListener('click', async () => {
@@ -323,6 +333,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
         <label>템포 <select id="tempo">${tempos.map((t) => `<option value="${t}" ${t === bpm ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>판정 <select id="preset"><option value="lenient">관대</option><option value="default" selected>기본</option><option value="strict">정밀</option></select></label>
         <label><input type="checkbox" id="metro" checked /> 메트로놈</label>
+        <label title="Perfect는 맑은 톤, 실수는 둔탁한 톤"><input type="checkbox" id="fbsound" ${settings.feedbackSound ? 'checked' : ''} /> 판정음</label>
         ${hasReference ? '<label>연주 방식 <select id="playmode"><option value="along">함께 치기(기준 성부 위에)</option><option value="solo">혼자 치기</option></select></label>' : ''}
       </div>
       ${
@@ -331,6 +342,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
           : ''
       }
       <div class="countin" id="countin" aria-live="polite"></div>
+      <div class="beats" id="beats" aria-hidden="true">${m.beatStarts.map((_, i) => `<span class="beat${i === 0 ? ' down' : ''}"></span>`).join('')}</div>
       <div id="score" class="p-score"></div>
       <p id="precise-note" class="note" hidden>이 템포에서는 음표 사이가 좁아 판정 창이 줄어든 음표(정밀 구간)가 있어요. 처음에는 관대 판정이나 느린 템포를 권해요.</p>
       <p id="landscape" class="landscape-hint" hidden>이 패턴은 화면이 좁아 악보가 작아져요. 가로로 돌려 보세요.</p>
@@ -356,6 +368,20 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
   scoreHost.append(svgHost);
   const overlay = new ScoreOverlay(scoreHost);
 
+  // 청각 비의존(7.2): 카운트인·메트로놈 박을 눈으로도 보여 준다. 박 위치는 straight 시간으로 센다(박은 스윙하지 않는다).
+  const beatDots = () => [...root.querySelectorAll<HTMLElement>('#beats .beat')];
+  let litBeat = -1;
+  const showBeat = (tMs: number | null) => {
+    let idx = -1;
+    if (tMs !== null) {
+      const tick = (tMs * bpm * m.beatUnitTicks) / 60000;
+      const pos = (((tick % m.barTicks) + m.barTicks) % m.barTicks);
+      idx = m.beatStarts.reduce((acc, b, i) => (pos >= b ? i : acc), 0);
+    }
+    if (idx === litBeat) return;
+    litBeat = idx;
+    beatDots().forEach((d, i) => d.classList.toggle('on', i === idx));
+  };
   const draw = () => {
     try {
       const dim = new Set<number>();
@@ -401,6 +427,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
     $('#hints').toggleAttribute('hidden', !ui.hintEnabled && s !== 'demo');
     root.querySelectorAll<HTMLInputElement>('#parts input').forEach((i) => (i.disabled = !ui.partSelect));
     $('#pads').classList.toggle('active', ui.padsActive);
+    if (s === 'idle' || s === 'result') showBeat(null);
     if (s === 'idle') {
       overlay.setCursor(rendered?.startX ?? 0);
       $('#countin').textContent = '';
@@ -423,9 +450,13 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
     buildPads();
   };
 
+  const feedback = (sound: 'fb-perfect' | 'fb-miss', gain: number) => {
+    if (settings.feedbackSound && session?.state === 'playing') engine?.hit(sound, gain);
+  };
   const onJudge = (e: JudgeEvent) => {
     if (e.type === 'off-part') return;
     if (e.type === 'extra') {
+      feedback('fb-miss', 0.25);
       combo.pushExtra();
       const x = playheadX(anchors, e.extra.atMs);
       overlay.flashExtra(x);
@@ -440,6 +471,8 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
     const g = GRADE_MARK[r.grade];
     const detail = r.grade === 'wrong-part' && r.hitPart ? `${PARTS[r.hitPart].label}을(를) 쳤어요` : undefined;
     overlay.flashNote(r.index, r.grade, r.errMs, detail);
+    if (r.grade === 'perfect') feedback('fb-perfect', 0.35);
+    else if (r.grade !== 'good') feedback('fb-miss', 0.4);
     const dir = r.errMs === null || r.grade === 'perfect' ? '' : r.errMs < 0 ? ` ↑빠름 ${Math.round(-r.errMs)}ms` : ` ↓늦음 ${Math.round(r.errMs)}ms`;
     $('#grade').textContent = `${g.symbol} ${detail ?? g.label}${dir}`;
     $('#combo').textContent = combo.combo > 1 ? `콤보 ${combo.combo} · Perfect ${Math.round(combo.perfectRate * 100)}%` : '';
@@ -571,6 +604,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
         onFrame: (tMs, phase, beat) => {
           overlay.setCursor(playheadX(anchors, tMs));
           $('#countin').textContent = phase === 'countIn' && beat !== null && beat >= 0 ? `${beat + 1}` : '';
+          showBeat(tMs);
         },
         onFinish: showResult,
       },
@@ -609,6 +643,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
         if (s === 'idle') anchors = tempAnchors;
       },
       onFrame: (tMs, _phase, beat) => {
+        showBeat(tMs);
         if (anchors.length) overlay.setCursor(playheadX(anchors, tMs));
         $('#countin').textContent = beat !== null && beat >= 0 ? `${beat + 1}` : '';
       },
@@ -631,6 +666,10 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
       draw();
     }
     setState(session?.state ?? 'idle');
+  });
+  $<HTMLInputElement>('#fbsound').addEventListener('change', (e) => {
+    settings.feedbackSound = (e.target as HTMLInputElement).checked;
+    void store?.saveSettings(settings);
   });
   root.querySelector<HTMLSelectElement>('#playmode')?.addEventListener('change', (e) => {
     withReference = (e.target as HTMLSelectElement).value === 'along';

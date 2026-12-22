@@ -59,6 +59,7 @@ export class Session {
   ) {
     this.sm.on((to) => this.hooks.onState?.(to));
     engine.onInterrupt(() => this.interrupt());
+    hub.onDeviceLost(() => this.interrupt());
   }
 
   get state(): GameState {

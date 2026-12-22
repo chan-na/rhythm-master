@@ -9,7 +9,7 @@ export default defineConfig({
   },
   build: {
     // VexFlow(악보 글꼴 포함)가 1MB 남짓이라 경고 기준을 올린다. 게임 화면은 구현 순서 6에서 나눠 불러온다.
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 1400,
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

@@ -532,3 +532,35 @@ a {
   height: 100%;
   border: 0;
 }
+
+/* 박 표시(청각 비의존, 7.2) */
+.beats {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin: 0.2rem 0;
+}
+
+.beats .beat {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+}
+
+.beats .beat.down {
+  border-color: var(--fg);
+}
+
+.beats .beat.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 홈 화면 추가 안내(PWA) */
+.install-hint {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}

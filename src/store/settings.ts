@@ -24,8 +24,12 @@ export interface Settings {
   spike: SpikeRun[];
   /** 입력 히트음(고지연 출력에서는 기본 끔) */
   hitSound: boolean | null;
+  /** 판정 피드백음(옵션, 기본 끔): Perfect 맑은 톤 / 실수 둔탁한 톤(3.3) */
+  feedbackSound: boolean;
+  /** 홈 화면 추가 안내를 닫았는가 */
+  installHintDismissed: boolean;
 }
 
 export function defaults(): Settings {
-  return { keyMap: defaultKeyMap(), profiles: [gmProfile()], calibration: uncalibrated(), spike: [], hitSound: null };
+  return { keyMap: defaultKeyMap(), profiles: [gmProfile()], calibration: uncalibrated(), spike: [], hitSound: null, feedbackSound: false, installHintDismissed: false };
 }
