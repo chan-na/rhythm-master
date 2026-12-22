@@ -2,12 +2,14 @@
   "id": "drum-02-03",
   "course": "drum",
   "level": 2,
+  "title": "8비트",
   "timeSignature": "4/4",
   "beatUnit": "quarter",
   "bars": 1,
   "ppq": 480,
   "pickupTicks": 0,
   "recommendedBpm": 90,
+  "tempos": [70, 80, 90, 100, 110],
   "layering": [
     [
       "hihat"

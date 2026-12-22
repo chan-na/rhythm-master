@@ -17,6 +17,7 @@ export interface HubOptions {
 
 export class InputHub {
   private readonly listeners = new Set<HitListener>();
+  private readonly lostListeners = new Set<(name: string) => void>();
   private readonly rawListeners = new Set<(e: { device: 'midi'; note: number; velocity: number; deviceName: string }) => void>();
   private readonly cleanups: (() => void)[] = [];
   mode: 'single' | 'parts';
@@ -46,6 +47,17 @@ export class InputHub {
   }
 
   /** 매핑과 상관없이 모든 MIDI 노트온(패드 지정·임계 측정용) */
+  /** 입력 장치(MIDI)가 끊겼을 때. 연주 중이면 시도를 버린다(7.1 interrupted). */
+  onDeviceLost(fn: (name: string) => void): () => void {
+    this.lostListeners.add(fn);
+    return () => this.lostListeners.delete(fn);
+  }
+
+  /** MIDI 연결 상태 변화(포트 하나). 끊긴 입력이면 알린다. */
+  midiStateChanged(port: { type: string; state: string; name?: string | null }): void {
+    if (port.type === 'input' && port.state === 'disconnected') for (const fn of this.lostListeners) fn(port.name ?? 'MIDI');
+  }
+
   onRawMidi(fn: (e: { device: 'midi'; note: number; velocity: number; deviceName: string }) => void): () => void {
     this.rawListeners.add(fn);
     return () => this.rawListeners.delete(fn);
@@ -100,7 +112,11 @@ export class InputHub {
       });
     };
     bind();
-    access.onstatechange = bind;
+    access.onstatechange = (ev) => {
+      const port = (ev as MIDIConnectionEvent).port;
+      if (port) this.midiStateChanged(port);
+      bind();
+    };
     this.cleanups.push(() => access.inputs.forEach((i) => (i.onmidimessage = null)));
     return true;
   }

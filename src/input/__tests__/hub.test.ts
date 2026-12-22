@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ClockBridge } from '../../audio/clock.ts';
 import { InputHub } from '../hub.ts';
 import type { HitEvent } from '../types.ts';
@@ -47,4 +47,16 @@ it('단일 성부 모드는 파트 없이 아무 키나', () => {
   expect(hits).toHaveLength(1);
   expect(hits[0].part).toBeUndefined();
   hub.destroy();
+});
+
+describe('MIDI 장치 끊김', () => {
+  it('입력 포트가 disconnected가 되면 알린다(출력 포트·연결은 무시)', () => {
+    const { hub } = hubWith('parts');
+    const lost: string[] = [];
+    hub.onDeviceLost((n) => lost.push(n));
+    hub.midiStateChanged({ type: 'output', state: 'disconnected', name: 'Out' });
+    hub.midiStateChanged({ type: 'input', state: 'connected', name: 'TD-07' });
+    hub.midiStateChanged({ type: 'input', state: 'disconnected', name: 'TD-07' });
+    expect(lost).toEqual(['TD-07']);
+  });
 });

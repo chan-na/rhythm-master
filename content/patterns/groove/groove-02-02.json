@@ -1,0 +1,41 @@
+{
+  "id": "groove-02-02",
+  "course": "groove",
+  "level": 2,
+  "title": "스테퍼스(매 박 킥)",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 75,
+  "tempos": [65, 75, 85],
+  "groove": "steppers",
+  "genre": "F",
+  "referenceLayer": [
+    {"tick": 0, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 240, "dur": 240, "part": "hihat"},
+    {"tick": 480, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 720, "dur": 240, "part": "hihat"},
+    {"tick": 960, "dur": 240, "part": "snare", "articulation": "cross-stick"},
+    {"tick": 1200, "dur": 240, "part": "hihat"},
+    {"tick": 1440, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 1680, "dur": 240, "part": "hihat"},
+    {"tick": 1920, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 2160, "dur": 240, "part": "hihat"},
+    {"tick": 2400, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 2640, "dur": 240, "part": "hihat"},
+    {"tick": 2880, "dur": 240, "part": "snare", "articulation": "cross-stick"},
+    {"tick": 3120, "dur": 240, "part": "hihat"},
+    {"tick": 3360, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 3600, "dur": 240, "part": "hihat"}
+  ],
+  "notes": [
+    {"tick": 0, "dur": 480},
+    {"tick": 480, "dur": 480},
+    {"tick": 960, "dur": 480},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 480},
+    {"tick": 2400, "dur": 480},
+    {"tick": 2880, "dur": 480},
+    {"tick": 3360, "dur": 480}
+  ]
+}

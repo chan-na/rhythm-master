@@ -1,0 +1,30 @@
+{
+  "id": "meter-08-05",
+  "course": "meter",
+  "level": 8,
+  "title": "16분음표 섞기",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 60,
+  "tempos": [50, 60, 70, 80],
+  "notes": [
+    {"tick": 0, "dur": 240},
+    {"tick": 240, "dur": 240},
+    {"tick": 480, "dur": 120},
+    {"tick": 600, "dur": 120},
+    {"tick": 720, "dur": 120},
+    {"tick": 840, "dur": 120},
+    {"tick": 960, "dur": 240},
+    {"tick": 1200, "dur": 120},
+    {"tick": 1320, "dur": 120},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 120},
+    {"tick": 2040, "dur": 120},
+    {"tick": 2160, "dur": 240},
+    {"tick": 2400, "dur": 240},
+    {"tick": 2640, "dur": 120},
+    {"tick": 2760, "dur": 120},
+    {"tick": 2880, "dur": 960}
+  ]
+}

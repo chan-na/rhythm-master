@@ -9,11 +9,13 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "patterns": "node --experimental-strip-types --no-warnings scripts/patterns.ts"
+    "patterns": "node --experimental-strip-types --no-warnings scripts/patterns.ts",
+    "content": "node --experimental-strip-types scripts/content.ts"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^22.20.8",
+    "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

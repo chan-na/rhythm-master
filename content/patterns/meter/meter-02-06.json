@@ -1,0 +1,29 @@
+{
+  "id": "meter-02-06",
+  "course": "meter",
+  "level": 2,
+  "title": "빠른 8분음표",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 100,
+  "tempos": [90, 100, 110, 120],
+  "notes": [
+    {"tick": 0, "dur": 240},
+    {"tick": 240, "dur": 240},
+    {"tick": 480, "dur": 240},
+    {"tick": 720, "dur": 240},
+    {"tick": 960, "dur": 240},
+    {"tick": 1200, "dur": 240},
+    {"tick": 1440, "dur": 240},
+    {"tick": 1680, "dur": 240},
+    {"tick": 1920, "dur": 240},
+    {"tick": 2160, "dur": 240},
+    {"tick": 2400, "dur": 240},
+    {"tick": 2640, "dur": 240},
+    {"tick": 2880, "dur": 240},
+    {"tick": 3120, "dur": 240},
+    {"tick": 3360, "dur": 240},
+    {"tick": 3600, "dur": 240}
+  ]
+}

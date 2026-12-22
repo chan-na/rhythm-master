@@ -1,0 +1,39 @@
+{
+  "id": "groove-12-01",
+  "course": "groove",
+  "level": 12,
+  "title": "7/8 (2+2+3)",
+  "timeSignature": "7/8",
+  "beatUnit": "eighth",
+  "beatGroups": [2, 2, 3],
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 180,
+  "tempos": [140, 160, 180, 200],
+  "groove": "aksak-7",
+  "genre": "L",
+  "referenceLayer": [
+    {"tick": 0, "dur": 480, "part": "kick"},
+    {"tick": 480, "dur": 480, "part": "kick"},
+    {"tick": 960, "dur": 720, "part": "kick"},
+    {"tick": 1680, "dur": 480, "part": "kick"},
+    {"tick": 2160, "dur": 480, "part": "kick"},
+    {"tick": 2640, "dur": 720, "part": "kick"}
+  ],
+  "notes": [
+    {"tick": 0, "dur": 240, "accent": 2},
+    {"tick": 240, "dur": 240},
+    {"tick": 480, "dur": 240, "accent": 2},
+    {"tick": 720, "dur": 240},
+    {"tick": 960, "dur": 240, "accent": 2},
+    {"tick": 1200, "dur": 240},
+    {"tick": 1440, "dur": 240},
+    {"tick": 1680, "dur": 240, "accent": 2},
+    {"tick": 1920, "dur": 240},
+    {"tick": 2160, "dur": 240, "accent": 2},
+    {"tick": 2400, "dur": 240},
+    {"tick": 2640, "dur": 240, "accent": 2},
+    {"tick": 2880, "dur": 240},
+    {"tick": 3120, "dur": 240}
+  ]
+}

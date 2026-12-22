@@ -19,6 +19,8 @@ export const KIT_SAMPLES = [
   'click',
   'click-high',
   'woodblock',
+  'fb-perfect',
+  'fb-miss',
 ] as const;
 
 export type KitSample = (typeof KIT_SAMPLES)[number];
@@ -190,6 +192,23 @@ export function synthesize(name: KitSample, sr: number): Float32Array {
       for (let i = 0; i < out.length; i++) {
         const t = i / sr;
         out[i] = Math.sin(2 * Math.PI * f * t) * exp(t, 0.008);
+      }
+      break;
+    }
+    // 판정 피드백음(3.3): Perfect는 맑고 높은 두 음, Miss는 둔탁하고 낮은 음. 드럼 소리와 겹치지 않게 짧고 작다.
+    case 'fb-perfect': {
+      out = make(0.09);
+      for (let i = 0; i < out.length; i++) {
+        const t = i / sr;
+        out[i] = (Math.sin(2 * Math.PI * 2637 * t) + 0.6 * Math.sin(2 * Math.PI * 3520 * t)) * exp(t, 0.02);
+      }
+      break;
+    }
+    case 'fb-miss': {
+      out = make(0.12);
+      for (let i = 0; i < out.length; i++) {
+        const t = i / sr;
+        out[i] = (Math.sin(2 * Math.PI * 130 * t) + 0.4 * Math.sin(2 * Math.PI * 185 * t)) * exp(t, 0.035);
       }
       break;
     }

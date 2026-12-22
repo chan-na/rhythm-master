@@ -1,0 +1,39 @@
+{
+  "id": "groove-02-01",
+  "course": "groove",
+  "level": 2,
+  "title": "원드롭(1박을 비우고 3박에)",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 70,
+  "tempos": [60, 70, 80],
+  "groove": "one-drop",
+  "genre": "F",
+  "referenceLayer": [
+    {"tick": 0, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 240, "dur": 240, "part": "hihat"},
+    {"tick": 480, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 720, "dur": 240, "part": "hihat"},
+    {"tick": 960, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 1200, "dur": 240, "part": "hihat"},
+    {"tick": 1440, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 1680, "dur": 240, "part": "hihat"},
+    {"tick": 1920, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 2160, "dur": 240, "part": "hihat"},
+    {"tick": 2400, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 2640, "dur": 240, "part": "hihat"},
+    {"tick": 2880, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 3120, "dur": 240, "part": "hihat"},
+    {"tick": 3360, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 3600, "dur": 240, "part": "hihat"}
+  ],
+  "notes": [
+    {"tick": 0, "dur": 960, "rest": true},
+    {"tick": 960, "dur": 480, "accent": 2},
+    {"tick": 1440, "dur": 480, "rest": true},
+    {"tick": 1920, "dur": 960, "rest": true},
+    {"tick": 2880, "dur": 480, "accent": 2},
+    {"tick": 3360, "dur": 480, "rest": true}
+  ]
+}

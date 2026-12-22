@@ -1,0 +1,35 @@
+{
+  "id": "drum-13-05",
+  "course": "drum",
+  "level": 13,
+  "title": "6/8 아프로쿠반",
+  "timeSignature": "6/8",
+  "beatUnit": "dotted-quarter",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 60,
+  "tempos": [50, 60, 70],
+  "layering": [
+    ["ride"],
+    ["ride", "kick", "hihat-foot"]
+  ],
+  "notes": [
+    {"tick": 0, "dur": 480, "part": "ride", "articulation": "bell"},
+    {"tick": 480, "dur": 240, "part": "ride", "articulation": "bell"},
+    {"tick": 720, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 960, "dur": 240, "part": "ride", "articulation": "bell"},
+    {"tick": 1200, "dur": 240, "part": "ride", "articulation": "bell"},
+    {"tick": 1440, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 1680, "dur": 480, "part": "ride", "articulation": "bell"},
+    {"tick": 2160, "dur": 480, "part": "ride", "articulation": "bell"},
+    {"tick": 2640, "dur": 240, "part": "ride", "articulation": "bell"},
+    {"tick": 0, "dur": 240, "part": "kick"},
+    {"tick": 240, "dur": 480, "part": "hihat-foot"},
+    {"tick": 720, "dur": 240, "part": "kick"},
+    {"tick": 960, "dur": 480, "part": "hihat-foot"},
+    {"tick": 1440, "dur": 240, "part": "kick"},
+    {"tick": 1680, "dur": 480, "part": "hihat-foot"},
+    {"tick": 2160, "dur": 240, "part": "kick"},
+    {"tick": 2400, "dur": 480, "part": "hihat-foot"}
+  ]
+}

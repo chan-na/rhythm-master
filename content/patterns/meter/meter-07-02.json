@@ -1,0 +1,26 @@
+{
+  "id": "meter-07-02",
+  "course": "meter",
+  "level": 7,
+  "title": "셋잇단 + 4분",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 60,
+  "tempos": [50, 60, 70, 80],
+  "notes": [
+    {"tick": 0, "dur": 160, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 160, "dur": 160, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 320, "dur": 160, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 480, "dur": 480},
+    {"tick": 960, "dur": 160, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 1120, "dur": 160, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 1280, "dur": 160, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 160, "tuplet": {"id": "t3", "num": 3, "den": 2}},
+    {"tick": 2080, "dur": 160, "tuplet": {"id": "t3", "num": 3, "den": 2}},
+    {"tick": 2240, "dur": 160, "tuplet": {"id": "t3", "num": 3, "den": 2}},
+    {"tick": 2400, "dur": 480},
+    {"tick": 2880, "dur": 960}
+  ]
+}

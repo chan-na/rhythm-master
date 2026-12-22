@@ -1,4 +1,4 @@
-// 설정 저장(임시). 구현 순서 7에서 IndexedDB로 옮긴다. 지금은 localStorage에 JSON 하나.
+// 설정 모양과 기본값. 저장은 IndexedDB(store/db.ts).
 import { type CalibrationRecord, uncalibrated } from '../input/calibration.ts';
 import { type KeyMap, defaultKeyMap } from '../input/keyboard.ts';
 import { type KitProfile, gmProfile } from '../input/midi.ts';
@@ -24,28 +24,12 @@ export interface Settings {
   spike: SpikeRun[];
   /** 입력 히트음(고지연 출력에서는 기본 끔) */
   hitSound: boolean | null;
+  /** 판정 피드백음(옵션, 기본 끔): Perfect 맑은 톤 / 실수 둔탁한 톤(3.3) */
+  feedbackSound: boolean;
+  /** 홈 화면 추가 안내를 닫았는가 */
+  installHintDismissed: boolean;
 }
-
-const KEY = 'rm.settings.v1';
 
 export function defaults(): Settings {
-  return { keyMap: defaultKeyMap(), profiles: [gmProfile()], calibration: uncalibrated(), spike: [], hitSound: null };
-}
-
-export function loadSettings(storage: Storage | undefined = globalThis.localStorage): Settings {
-  try {
-    const raw = storage?.getItem(KEY);
-    if (!raw) return defaults();
-    return { ...defaults(), ...JSON.parse(raw) };
-  } catch {
-    return defaults();
-  }
-}
-
-export function saveSettings(s: Settings, storage: Storage | undefined = globalThis.localStorage): void {
-  try {
-    storage?.setItem(KEY, JSON.stringify(s));
-  } catch {
-    // 저장 공간이 없거나 막힘: 이번 세션에서만 유지
-  }
+  return { keyMap: defaultKeyMap(), profiles: [gmProfile()], calibration: uncalibrated(), spike: [], hitSound: null, feedbackSound: false, installHintDismissed: false };
 }
