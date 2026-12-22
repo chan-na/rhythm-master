@@ -3,6 +3,7 @@
 import type { AudioEngine } from '../audio/engine.ts';
 import { stageOf } from '../content/courses.ts';
 import { PATTERNS } from '../content/index.ts';
+import { generatedById, grooveBases, isGenerated, meterStageSupported, nextGroove, nextMeter, stageCleared, weaknessDrill } from '../gen/index.ts';
 import { type Diagnosis, diagnose } from '../learn/diagnose.ts';
 import { attendanceStreak, dailyPlan, drillPatterns } from '../learn/review.ts';
 import { assertValidPattern } from '../schema/validate.ts';
@@ -41,8 +42,29 @@ let storageError: string | null = null;
 let customs: Pattern[] = [];
 let lastDiagnosis: Diagnosis | null = null;
 
+/** 이번 세션에 만든 생성 패턴(시드로 다시 만들 수 있지만 매번 만들지 않게) */
+const generated = new Map<string, Pattern>();
+
+function remember(p: Pattern): Pattern {
+  generated.set(p.id, p);
+  return p;
+}
+
 function findPattern(id: string): Pattern | undefined {
-  return PATTERNS.find((p) => p.id === id) ?? customs.find((p) => p.id === id);
+  const found = PATTERNS.find((p) => p.id === id) ?? customs.find((p) => p.id === id) ?? generated.get(id);
+  if (found || !isGenerated(id)) return found;
+  const g = generatedById(id, PATTERNS);
+  return g ? remember(g) : undefined;
+}
+
+/** 생성 패턴의 "새 문제": 같은 단계·같은 종류로 하나 더 */
+function nextGenerated(p: Pattern): Pattern | null {
+  if (p.id.startsWith('gen-meter-')) return remember(nextMeter(p.level ?? 1));
+  if (p.id.startsWith('gen-groove-')) {
+    const g = nextGroove(p.level ?? 0, PATTERNS);
+    return g ? remember(g) : null;
+  }
+  return null;
 }
 
 async function loadCustoms(): Promise<void> {
@@ -107,10 +129,20 @@ function courseSection(course: string): string {
       const open = !opened && cleared < ps.length;
       if (open) opened = true;
       const prereq = st?.meterPrereq?.length ? `<p class="note">먼저 해 보면 좋은 박자 연습: ${st.meterPrereq.join('·')}단계</p>` : '';
+      // 무한 랜덤 연습(박자 연습) · 그루브 변형(드럼): 단계 패턴 절반 이상에서 별을 받으면 열린다(5.2)
+      const genKind = course === 'meter' && meterStageSupported(lv) ? 'meter' : course === 'drum' && grooveBases(lv, PATTERNS).length ? 'groove' : null;
+      const unlocked = genKind ? stageCleared(course, lv, PATTERNS, best) : false;
+      const genLabel = genKind === 'meter' ? '무한 연습' : '변형 연습';
+      const gen = genKind
+        ? unlocked
+          ? `<p class="gen-row"><button type="button" class="gen" data-kind="${genKind}" data-level="${lv}">${genLabel}</button> <span class="note">${genKind === 'meter' ? '이 단계까지 배운 음표로 매번 새 문제가 나와요.' : '킥 위치와 필인을 바꾼 그루브가 매번 새로 나와요.'}</span></p>`
+          : `<p class="note gen-locked">이 단계 패턴 절반에서 별을 받으면 ${genLabel}이 열려요.</p>`
+        : '';
       return `<details class="stage" data-level="${lv}" ${open ? 'open' : ''}>
         <summary><span class="lv">${lv}단계</span> <span class="ttl">${esc(st?.title ?? '')}</span> <span class="count">${cleared}/${ps.length}</span></summary>
         ${st ? `<p class="about">${esc(st.about)}</p>` : ''}${prereq}
         <ol class="levels">${ps.map(patternButton).join('')}</ol>
+        ${gen}
       </details>`;
     })
     .join('');
@@ -176,6 +208,13 @@ export async function mountApp(root: HTMLElement): Promise<void> {
     root.querySelector('#export')!.addEventListener('click', () => exportFlow(root.querySelector('#backup-out')!));
     root.querySelector<HTMLInputElement>('#import')!.addEventListener('change', (e) => importFlow(e.target as HTMLInputElement, root.querySelector('#backup-out')!, home));
     root.querySelectorAll<HTMLButtonElement>('.pattern').forEach((b) => b.addEventListener('click', () => openPractice(root, findPattern(b.dataset.id!)!, home)));
+    root.querySelectorAll<HTMLButtonElement>('.gen').forEach((b) =>
+      b.addEventListener('click', () => {
+        const lv = Number(b.dataset.level);
+        const p = b.dataset.kind === 'meter' ? remember(nextMeter(lv)) : nextGroove(lv, PATTERNS);
+        if (p) openPractice(root, remember(p), home);
+      }),
+    );
     root.querySelectorAll<HTMLButtonElement>('.plan').forEach((b) =>
       b.addEventListener('click', () => openPractice(root, findPattern(b.dataset.id!)!, home, { track: b.dataset.kind === 'sight' ? 'sight' : 'practice' })),
     );
@@ -190,7 +229,10 @@ export async function mountApp(root: HTMLElement): Promise<void> {
           const recent = withPart.filter((p) => best[p.id]).sort((a, z) => best[z.id].lastTs - best[a.id].lastTs)[0] ?? withPart[0];
           if (recent) openPractice(root, recent, home, { playParts: [part] });
         } else {
-          const p = drillPatterns(f.drill.type, f.drill.key, PATTERNS).find((x) => !best[x.id]?.stars) ?? drillPatterns(f.drill.type, f.drill.key, PATTERNS)[0];
+          // 먼저 생성 드릴(그 유형 비중을 높인 랜덤 패턴), 못 만들면 큐레이션 패턴 중 그 유형이 많은 것
+          const gen = weaknessDrill(f.drill.type, f.drill.key);
+          const curated = drillPatterns(f.drill.type, f.drill.key, PATTERNS);
+          const p = gen ? remember(gen) : (curated.find((x) => !best[x.id]?.stars) ?? curated[0]);
           if (p) openPractice(root, p, home);
         }
       }),
@@ -389,7 +431,8 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
     };
     lastResult = buildRecord(judge, ctx);
     const { record, summary } = lastResult;
-    const counted = pattern.id === base.id && base.course !== 'custom'; // 구간 반복·내 패턴은 진도에 넣지 않는다
+    // 구간 반복·내 패턴·생성 패턴은 진도에 넣지 않는다(계측·진단에는 들어간다)
+    const counted = pattern.id === base.id && base.course !== 'custom' && !isGenerated(base.id);
     saveAttempt(record, counted);
     const res = $('#result');
     const t = summary.tally;
@@ -418,7 +461,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
           <button type="button" id="retry" class="primary">다시 하기</button>
           ${bad !== null && pattern.bars > 1 ? `<button type="button" id="repeat-bar">${bad + 1}마디만 반복</button>` : ''}
           ${pattern.id !== base.id ? '<button type="button" id="whole">전체로 돌아가기</button>' : ''}
-          <button type="button" id="next">다음 문제</button>
+          <button type="button" id="next">${isGenerated(base.id) ? '새 문제' : '다음 문제'}</button>
           <button type="button" id="report" class="quiet">판정이 이상해요</button>
         </div>
       </div>`;
@@ -443,6 +486,12 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
       draw();
     });
     res.querySelector('#next')?.addEventListener('click', () => {
+      if (isGenerated(base.id)) {
+        const g = nextGenerated(base);
+        if (g) openPractice(root, g, back, { track });
+        else back();
+        return;
+      }
       const list = base.course === 'custom' ? customs : PATTERNS.filter((p) => p.course === base.course);
       const next = list[list.indexOf(base) + 1];
       if (next) openPractice(root, next, back);

@@ -485,3 +485,11 @@ a {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   border-color: var(--accent);
 }
+
+.gen-row {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.gen-locked {
+  margin-bottom: 0.6rem;
+}
