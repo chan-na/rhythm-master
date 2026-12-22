@@ -1,0 +1,30 @@
+{
+  "id": "drum-01-01",
+  "course": "drum",
+  "timeSignature": "4/4",
+  "pickupTicks": 0,
+  "level": 1,
+  "title": "킥 + 하이햇 4분 맞추기",
+  "bars": 2,
+  "recommendedBpm": 70,
+  "tempos": [60, 70, 80],
+  "layering": [["hihat"], ["kick"], ["hihat", "kick"]],
+  "notes": [
+    {"tick": 0, "dur": 480, "part": "hihat"},
+    {"tick": 480, "dur": 480, "part": "hihat"},
+    {"tick": 960, "dur": 480, "part": "hihat"},
+    {"tick": 1440, "dur": 480, "part": "hihat"},
+    {"tick": 1920, "dur": 480, "part": "hihat"},
+    {"tick": 2400, "dur": 480, "part": "hihat"},
+    {"tick": 2880, "dur": 480, "part": "hihat"},
+    {"tick": 3360, "dur": 480, "part": "hihat"},
+    {"tick": 0, "dur": 480, "part": "kick"},
+    {"tick": 480, "dur": 480, "part": "kick"},
+    {"tick": 960, "dur": 480, "part": "kick"},
+    {"tick": 1440, "dur": 480, "part": "kick"},
+    {"tick": 1920, "dur": 480, "part": "kick"},
+    {"tick": 2400, "dur": 480, "part": "kick"},
+    {"tick": 2880, "dur": 480, "part": "kick"},
+    {"tick": 3360, "dur": 480, "part": "kick"}
+  ]
+}

@@ -35,6 +35,38 @@ export interface ScoreSummary {
 
 export const POINTS = { perfect: 100, good: 60 } as const;
 
+/** 콤보에 미치는 영향: Perfect 누적 · Good 유지 · 나머지 초기화 */
+export function comboKind(n: NoteResult): 'up' | 'keep' | 'reset' {
+  return n.grade === 'perfect' ? 'up' : n.grade === 'good' ? 'keep' : 'reset';
+}
+
+/** 실시간 콤보 카운터(결정 순서대로 넣는다) */
+export class ComboCounter {
+  combo = 0;
+  max = 0;
+  perfect = 0;
+  judged = 0;
+  /** 음표 판정 하나 */
+  pushNote(kind: 'up' | 'keep' | 'reset'): number {
+    this.judged++;
+    if (kind === 'up') {
+      this.combo++;
+      this.perfect++;
+    } else if (kind === 'reset') this.combo = 0;
+    this.max = Math.max(this.max, this.combo);
+    return this.combo;
+  }
+
+  /** 과잉 입력: 콤보만 끊는다 */
+  pushExtra(): number {
+    this.combo = 0;
+    return 0;
+  }
+  get perfectRate(): number {
+    return this.judged ? this.perfect / this.judged : 0;
+  }
+}
+
 /** 별점 임계(정확도 기준, 10장 튜닝 항목): ★ 0.7 · ★★ 0.85 · ★★★ 0.95 + Perfect 비율 0.6 */
 export const STAR_THRESHOLDS = { one: 0.7, two: 0.85, three: 0.95, threePerfect: 0.6 };
 
@@ -66,20 +98,21 @@ export function summarize({ notes, extras, inputCount }: ScoreInput): ScoreSumma
   const precision = inputCount ? Math.min(1, attributedInputs / inputCount) : 0;
   const accuracy = f1(precision, recall);
 
-  // 콤보: 모든 파트를 시간순으로 이어 하나로. Perfect·Good은 잇고, 나머지와 과잉 입력은 끊는다.
-  const events: { at: number; keep: boolean }[] = [
-    ...notes.map((n) => ({ at: n.t + (n.errMs ?? 0), keep: n.grade === 'perfect' || n.grade === 'good' })),
-    ...extras.map((e) => ({ at: e.atMs, keep: false })),
+  // 콤보(4.1): 모든 파트를 시간순으로 이어 하나로. Perfect에서 누적, Good에서 유지(늘리지 않음),
+  // Miss·early-miss·late-miss·파트 착오·과잉 입력에서 초기화.
+  const events: { at: number; kind: 'up' | 'keep' | 'reset' }[] = [
+    ...notes.map((n) => ({ at: n.t + (n.errMs ?? 0), kind: comboKind(n) })),
+    ...extras.map((e) => ({ at: e.atMs, kind: 'reset' as const })),
   ].sort((a, b) => a.at - b.at);
   let combo = 0;
   let maxCombo = 0;
   let comboBonus = 0;
   for (const e of events) {
-    if (e.keep) {
+    if (e.kind === 'up') {
       combo++;
       maxCombo = Math.max(maxCombo, combo);
       comboBonus += Math.min(combo, 50) - 1;
-    } else combo = 0;
+    } else if (e.kind === 'reset') combo = 0;
   }
   // 점수는 파트 합계. 과잉 입력 1회당 Good 하나만큼 깎는다.
   const raw = tally.perfect * POINTS.perfect + tally.good * POINTS.good + comboBonus - tally.extra * POINTS.good;

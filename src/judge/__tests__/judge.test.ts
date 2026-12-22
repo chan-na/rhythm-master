@@ -365,3 +365,15 @@ describe('프리셋과 악센트', () => {
     expect(accentScore(keys.notes, toAccent).checked).toBe(0);
   });
 });
+
+describe('콤보 규칙(4.1)', () => {
+  it('Perfect 누적, Good 유지(늘리지 않음), 나머지 초기화', () => {
+    const p = eighths();
+    const ts = targets(p);
+    // P P G P P late P P
+    const off = [0, 0, 60, 0, 0, 120, 0, 0];
+    const { summary } = run(p, ts.map((t, i) => ({ time: t + off[i] })));
+    expect(summary.tally).toMatchObject({ perfect: 6, good: 1, lateMiss: 1 });
+    expect(summary.maxCombo).toBe(4); // P P (G 유지) P P → 4
+  });
+});
