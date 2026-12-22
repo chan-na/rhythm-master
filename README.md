@@ -19,8 +19,9 @@
 |---|---|---|
 | 1 | 스키마·검증기·도구 | 완료 — `src/schema/`, `npm run patterns`, [패턴 도구](https://chan-na.github.io/rhythm-master/tools/pattern.html) |
 | 2 | 클록·오디오 | 완료 — `src/audio/`, 패턴 도구의 "들어 보기", 소리 출처는 [docs/audio-sources.md](docs/audio-sources.md) |
-| 3 | 입력·캘리브레이션 | 다음 |
-| 4~12 | 판정 엔진 → 악보·커서 → 게임 루프 → 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
+| 3 | 입력·캘리브레이션 | 완료 — `src/input/`, [입력 확인 화면](https://chan-na.github.io/rhythm-master/tools/input.html) |
+| 4 | 판정 엔진 | 다음 |
+| 5~12 | 악보·커서 → 게임 루프 → 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
 
 실기기·사람 귀로만 확인할 수 있는 항목은 [docs/device-tests.md](docs/device-tests.md)에 모아 두고 한 번에 확인해요.
 

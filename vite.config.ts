@@ -12,6 +12,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         pattern: resolve(import.meta.dirname, 'tools/pattern.html'),
+        input: resolve(import.meta.dirname, 'tools/input.html'),
       },
     },
   },
