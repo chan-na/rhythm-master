@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-09-05",
   "course": "drum",
   "level": 9,
   "title": "왈츠 8분 하이햇",
   "timeSignature": "3/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 90,
   "tempos": [70, 90, 110],
   "layering": [

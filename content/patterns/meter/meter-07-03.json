@@ -1,13 +1,13 @@
 {
-  "pickupTicks": 0,
   "id": "meter-07-03",
   "course": "meter",
   "level": 7,
   "title": "셋잇단 연속",
   "timeSignature": "4/4",
   "bars": 2,
-  "tempos": [50, 60, 70, 80],
+  "pickupTicks": 0,
   "recommendedBpm": 60,
+  "tempos": [50, 60, 70, 80],
   "notes": [
     {"tick": 0, "dur": 160, "tuplet": {"id": "t1", "num": 3, "den": 2}},
     {"tick": 160, "dur": 160, "tuplet": {"id": "t1", "num": 3, "den": 2}},

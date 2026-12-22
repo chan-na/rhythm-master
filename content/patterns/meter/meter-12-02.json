@@ -1,14 +1,14 @@
 {
-  "pickupTicks": 0,
   "id": "meter-12-02",
   "course": "meter",
   "level": 12,
   "title": "6/8 점4분음표",
   "timeSignature": "6/8",
-  "bars": 2,
-  "tempos": [40, 50, 60],
-  "recommendedBpm": 50,
   "beatUnit": "dotted-quarter",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 50,
+  "tempos": [40, 50, 60],
   "notes": [
     {"tick": 0, "dur": 720},
     {"tick": 720, "dur": 720},

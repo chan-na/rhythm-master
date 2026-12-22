@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-08-04",
   "course": "drum",
   "level": 8,
   "title": "8비트에서 하프타임으로",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

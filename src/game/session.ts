@@ -25,6 +25,8 @@ export interface AttemptConfig {
   alignment: Alignment;
   calibrated: boolean;
   countInBars?: number;
+  /** 기준 성부(referenceLayer)를 깔까(리듬 연습 play-along = true, solo = false). 기본 true */
+  reference?: boolean;
 }
 
 export interface AttemptHooks {
@@ -89,7 +91,7 @@ export class Session {
     const others = config.playParts?.length ? patternSounds(p, config.bpm, { parts: allParts(p).filter((x) => !config.playParts!.includes(x)) }) : [];
     const extra = [
       ...others,
-      ...patternSounds(p, config.bpm, { notes: false, metronome: config.metronome, reference: true }),
+      ...patternSounds(p, config.bpm, { notes: false, metronome: config.metronome, reference: config.reference ?? true }),
     ].map((s) => ({ ...s, at: s.at + this.frame!.tickZeroSec }));
     const lead = Math.max(0, config.alignment.a) / 1000;
     const all = [...sounds, ...extra].sort((a, b) => a.at - b.at);

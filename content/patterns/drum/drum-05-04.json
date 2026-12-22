@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-05-04",
   "course": "drum",
   "level": 5,
   "title": "16비트 킥 16분 당김",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 60,
   "tempos": [50, 60, 70, 80],
   "layering": [

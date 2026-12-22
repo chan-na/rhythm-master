@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-09-03",
   "course": "drum",
   "level": 9,
   "title": "4/4 쿵짝(뒷박 하이햇)",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 100,
   "tempos": [80, 100, 120],
   "layering": [

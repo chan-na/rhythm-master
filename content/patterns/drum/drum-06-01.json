@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-06-01",
   "course": "drum",
   "level": 6,
   "title": "4박 &에 오픈 하이햇",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [60, 70, 80, 90],
   "layering": [

@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-13-04",
   "course": "drum",
   "level": 13,
   "title": "아프로비트",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 90,
   "tempos": [80, 90, 100, 110],
   "layering": [

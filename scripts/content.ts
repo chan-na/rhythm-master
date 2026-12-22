@@ -3,8 +3,9 @@
 //   npm run content -- --check 파일이 정의와 같은지만 본다(다르면 실패)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildDrum, buildMeter, toJson } from '../src/content/author.ts';
+import { buildDrum, buildGroove, buildMeter, toJson } from '../src/content/author.ts';
 import { DRUM } from '../src/content/defs/drum.ts';
+import { GROOVE } from '../src/content/defs/groove.ts';
 import { METER } from '../src/content/defs/meter.ts';
 import type { Pattern } from '../src/schema/types.ts';
 import { validatePattern } from '../src/schema/validate.ts';
@@ -22,6 +23,7 @@ const attempt = <D extends { id: string }>(dir: string, d: D, f: (d: D) => Patte
 };
 for (const d of METER) attempt('meter', d, buildMeter);
 for (const d of DRUM) attempt('drum', d, buildDrum);
+for (const d of GROOVE) attempt('groove', d, buildGroove);
 
 let changed = 0;
 const seen = new Set<string>();

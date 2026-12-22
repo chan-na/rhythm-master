@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-03-05",
   "course": "drum",
   "level": 3,
   "title": "쉼표 있는 하이햇",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

@@ -1,13 +1,13 @@
 {
-  "pickupTicks": 0,
   "id": "meter-05-05",
   "course": "meter",
   "level": 5,
   "title": "점8분 + 16분",
   "timeSignature": "4/4",
   "bars": 2,
-  "tempos": [50, 60, 70, 80],
+  "pickupTicks": 0,
   "recommendedBpm": 60,
+  "tempos": [50, 60, 70, 80],
   "notes": [
     {"tick": 0, "dur": 360},
     {"tick": 360, "dur": 120},

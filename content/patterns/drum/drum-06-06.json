@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-06-06",
   "course": "drum",
   "level": 6,
   "title": "포온더플로어 네 마디",
   "timeSignature": "4/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 110,
   "tempos": [100, 110, 120, 125],
   "layering": [

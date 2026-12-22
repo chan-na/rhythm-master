@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-06-04",
   "course": "drum",
   "level": 6,
   "title": "디스코 + 하이햇 페달",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 90,
   "tempos": [80, 90, 100, 110],
   "layering": [

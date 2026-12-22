@@ -1,13 +1,13 @@
 {
-  "pickupTicks": 0,
   "id": "meter-01-06",
   "course": "meter",
   "level": 1,
   "title": "빠른 4분음표",
   "timeSignature": "4/4",
   "bars": 2,
-  "tempos": [100, 120, 140],
+  "pickupTicks": 0,
   "recommendedBpm": 120,
+  "tempos": [100, 120, 140],
   "notes": [
     {"tick": 0, "dur": 480},
     {"tick": 480, "dur": 480},

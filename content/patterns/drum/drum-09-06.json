@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-09-06",
   "course": "drum",
   "level": 9,
   "title": "3/4 록 킥 변형",
   "timeSignature": "3/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 90,
   "tempos": [70, 90, 110],
   "layering": [

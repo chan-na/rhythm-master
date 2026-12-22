@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-02-04",
   "course": "drum",
   "level": 2,
   "title": "8비트 네 마디",
   "timeSignature": "4/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100, 110],
   "layering": [

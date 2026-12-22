@@ -1,22 +1,22 @@
 {
-  "pickupTicks": 0,
   "id": "drum-12-04",
   "course": "drum",
   "level": 12,
   "title": "라이드 4분 + 하이햇 페달",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 120,
   "tempos": [100, 120, 140, 160],
-  "layering": [
-    ["ride"],
-    ["ride", "hihat-foot"]
-  ],
   "feel": {
     "type": "swing",
     "swingRatio": 0.6666666666666666,
     "swingUnit": "8th"
   },
+  "layering": [
+    ["ride"],
+    ["ride", "hihat-foot"]
+  ],
   "notes": [
     {"tick": 0, "dur": 480, "part": "ride"},
     {"tick": 480, "dur": 480, "part": "ride"},

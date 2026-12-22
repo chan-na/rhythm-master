@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-04-03",
   "course": "drum",
   "level": 4,
   "title": "3·4박 8분 스네어 필인",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 70,
   "tempos": [60, 70, 80, 90],
   "layering": [

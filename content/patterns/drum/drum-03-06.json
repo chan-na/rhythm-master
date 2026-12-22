@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-03-06",
   "course": "drum",
   "level": 3,
   "title": "킥 변형 네 마디",
   "timeSignature": "4/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

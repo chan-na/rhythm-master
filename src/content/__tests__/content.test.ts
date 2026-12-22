@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { autoLayering, buildDrum, buildMeter, grid, rhythm, toJson } from '../author.ts';
-import { DRUM_STAGES, METER_STAGES } from '../courses.ts';
+import { autoLayering, buildDrum, buildGroove, buildMeter, grid, rhythm, toJson } from '../author.ts';
+import { DRUM_STAGES, GROOVE_STAGES, METER_STAGES } from '../courses.ts';
+import { GROOVE } from '../defs/groove.ts';
+import { computeWindows } from '../../judge/windows.ts';
 import { DRUM } from '../defs/drum.ts';
 import { METER } from '../defs/meter.ts';
 import { PATTERNS } from '../index.ts';
@@ -92,7 +94,7 @@ describe('그리드 표기', () => {
 
 describe('큐레이션 콘텐츠(구현 순서 8)', () => {
   it('정의로 만든 패턴이 검증을 통과하고 JSON 파일과 똑같다(npm run content를 빠뜨리지 않았다)', () => {
-    for (const p of [...METER.map(buildMeter), ...DRUM.map(buildDrum)]) {
+    for (const p of [...METER.map(buildMeter), ...DRUM.map(buildDrum), ...GROOVE.map(buildGroove)]) {
       expect({ id: p.id, errors: validatePattern(p).errors }).toEqual({ id: p.id, errors: [] });
       const file = readFileSync(`content/patterns/${p.course}/${p.id}.json`, 'utf8');
       expect({ id: p.id, same: file === toJson(p) }).toEqual({ id: p.id, same: true });
@@ -127,5 +129,32 @@ describe('큐레이션 콘텐츠(구현 순서 8)', () => {
     expect(autoLayering(['hihat', 'snare', 'kick'])).toEqual([['hihat'], ['hihat', 'snare'], ['hihat', 'snare', 'kick']]);
     expect(autoLayering(['ride', 'kick', 'hihat-foot'])).toEqual([['ride'], ['ride', 'kick', 'hihat-foot']]);
     expect(autoLayering(['kick'])).toBeUndefined();
+  });
+
+  it('리듬 연습 12계열: 계열마다 패턴이 있고, 모두 기준 성부를 갖는다', () => {
+    expect(GROOVE_STAGES.map((s) => s.family).join('')).toBe('GFABICDEHJKL');
+    for (const s of GROOVE_STAGES) {
+      const list = PATTERNS.filter((p) => p.course === 'groove' && p.level === s.level);
+      expect({ level: s.level, n: list.length > 0 }).toEqual({ level: s.level, n: true });
+      expect(list.every((p) => (p.referenceLayer?.length ?? 0) > 0)).toBe(true);
+      expect(s.history && s.listening?.length).toBeTruthy();
+    }
+    // 4/4 밖의 계열은 beatGroups를 명시한다(부속 문서 12·13장)
+    for (const p of PATTERNS.filter((x) => x.course === 'groove' && /^(7|9|12)\/8$/.test(x.timeSignature) && x.beatUnit === 'eighth')) expect(p.beatGroups?.length).toBeGreaterThan(1);
+  });
+
+  it('스윙 콘텐츠는 BPM 100 이하로 시작하고, 그 템포들에서는 간격 클램프(정밀 구간)가 걸리지 않는다(3.2.1 ③)', () => {
+    const swing = PATTERNS.filter((p) => p.course === 'groove' && p.feel?.type === 'swing');
+    expect(swing.length).toBeGreaterThan(0);
+    for (const p of swing) {
+      expect(p.recommendedBpm).toBeLessThanOrEqual(100);
+      for (const bpm of p.tempos!) {
+        expect(bpm).toBeLessThanOrEqual(100);
+        expect({ id: p.id, bpm, precise: [...computeWindows(p, bpm).values()].flat().some((w) => w.precise) }).toEqual({ id: p.id, bpm, precise: false });
+      }
+    }
+    // 같은 스윙 8분이라도 140 BPM에서는 정밀 구간이 생긴다(화면에서 관대 판정을 권한다)
+    const fast = [...computeWindows(swing[0], 140).values()].flat();
+    expect(fast.some((w) => w.precise)).toBe(true);
   });
 });

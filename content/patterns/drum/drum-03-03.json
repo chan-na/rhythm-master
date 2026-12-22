@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-03-03",
   "course": "drum",
   "level": 3,
   "title": "3박에 킥 두 번",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

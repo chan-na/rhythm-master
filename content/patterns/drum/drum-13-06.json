@@ -1,11 +1,13 @@
 {
-  "pickupTicks": 0,
   "id": "drum-13-06",
   "course": "drum",
   "level": 13,
   "title": "7/8 변박(2+2+3)",
   "timeSignature": "7/8",
+  "beatUnit": "eighth",
+  "beatGroups": [2, 2, 3],
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 180,
   "tempos": [140, 160, 180, 200],
   "layering": [
@@ -13,8 +15,6 @@
     ["hihat", "snare"],
     ["hihat", "snare", "kick"]
   ],
-  "beatUnit": "eighth",
-  "beatGroups": [2, 2, 3],
   "notes": [
     {"tick": 0, "dur": 240, "part": "hihat"},
     {"tick": 240, "dur": 240, "part": "hihat"},

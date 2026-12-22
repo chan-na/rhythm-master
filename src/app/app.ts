@@ -1,7 +1,7 @@
 // 앱 화면(구현 순서 6): 홈(코스·단계 목록) → 연습 화면(악보·커서·패드·판정·결과).
 // 화면 디자인은 나중에 다듬는다(7장: 디자인 단계). 여기서는 필요한 요소와 상태별 노출을 갖춘다.
 import type { AudioEngine } from '../audio/engine.ts';
-import { stageOf } from '../content/courses.ts';
+import { listeningLink, stageOf, type Stage } from '../content/courses.ts';
 import { PATTERNS } from '../content/index.ts';
 import { generatedById, grooveBases, isGenerated, meterStageSupported, nextGroove, nextMeter, stageCleared, weaknessDrill } from '../gen/index.ts';
 import { type Diagnosis, diagnose } from '../learn/diagnose.ts';
@@ -139,14 +139,34 @@ function courseSection(course: string): string {
           : `<p class="note gen-locked">이 단계 패턴 절반에서 별을 받으면 ${genLabel}이 열려요.</p>`
         : '';
       return `<details class="stage" data-level="${lv}" ${open ? 'open' : ''}>
-        <summary><span class="lv">${lv}단계</span> <span class="ttl">${esc(st?.title ?? '')}</span> <span class="count">${cleared}/${ps.length}</span></summary>
+        <summary><span class="lv">${lv}단계</span> <span class="ttl">${esc(st?.title ?? '')}</span>${st?.tier ? ` <span class="tier">${st.tier}</span>` : ''} <span class="count">${cleared}/${ps.length}</span></summary>
         ${st ? `<p class="about">${esc(st.about)}</p>` : ''}${prereq}
+        ${st?.history ? grooveIntro(st) : ''}
         <ol class="levels">${ps.map(patternButton).join('')}</ol>
         ${gen}
       </details>`;
     })
     .join('');
-  return `<section class="course"><h2>${COURSE_LABEL[course]}</h2>${stagesHtml}</section>`;
+  const lead =
+    course === 'groove'
+      ? '<p class="note">장르마다 감상 → 함께 치기(기준 성부 위에) → 혼자 치기 순서로 해요. 박자 연습 5~6단계를 마친 뒤를 권해요.</p>'
+      : '';
+  return `<section class="course" data-course="${course}"><h2>${COURSE_LABEL[course]}</h2>${lead}${stagesHtml}</section>`;
+}
+
+/** 리듬 연습 계열 머리: 역사 카드 + 감상(1단계). 실측한 곡만 임베드하고, 나머지는 새 창 링크 + 자체 시범. */
+function grooveIntro(st: Stage): string {
+  const items = (st.listening ?? [])
+    .map((it) =>
+      it.videoId && it.embeddable
+        ? `<li><div class="yt"><iframe title="${esc(`${it.artist} — ${it.title}`)}" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.videoId)}?rel=0${it.start ? `&start=${it.start}` : ''}${it.end ? `&end=${it.end}` : ''}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div><span>${esc(it.artist)} — ${esc(it.title)}</span> <a href="${esc(listeningLink(it))}" target="_blank" rel="noopener">유튜브에서 열기</a></li>`
+        : `<li>${esc(it.artist)} — ${esc(it.title)} <a href="${esc(listeningLink(it))}" target="_blank" rel="noopener">유튜브에서 찾아 듣기</a></li>`,
+    )
+    .join('');
+  return `<div class="groove-intro">
+    <p class="history">${esc(st.history ?? '')}</p>
+    ${items ? `<p class="note"><b>감상</b> 대표곡을 들으며 그루브를 먼저 느껴 보세요. 패턴 화면의 "전체 듣기"는 이 장르의 기준 성부와 함께 시범을 들려줘요.</p><ul class="listening">${items}</ul>` : ''}
+  </div>`;
 }
 
 export async function mountApp(root: HTMLElement): Promise<void> {
@@ -167,7 +187,7 @@ export async function mountApp(root: HTMLElement): Promise<void> {
     customs = [];
   }
   const showHome = async () => {
-    const courses = ['drum', 'meter'].filter((c) => PATTERNS.some((p) => p.course === c));
+    const courses = ['drum', 'meter', 'groove'].filter((c) => PATTERNS.some((p) => p.course === c));
     const now = Date.now();
     let today = '';
     let habit = '';
@@ -274,6 +294,9 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
   const isParts = modeOf(base) === 'parts';
   const parts = allParts(base);
   let track: 'practice' | 'sight' = init.track ?? 'practice';
+  /** 리듬 연습: 기준 성부와 함께(play-along) / 혼자(solo) */
+  let withReference = true;
+  const hasReference = !!base.referenceLayer?.length;
   let preset: PresetName = 'default';
   let bpm = base.recommendedBpm;
   let playParts: DrumPart[] = init.playParts?.filter((p) => parts.includes(p)).length ? init.playParts.filter((p) => parts.includes(p)) : [...parts];
@@ -300,6 +323,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
         <label>템포 <select id="tempo">${tempos.map((t) => `<option value="${t}" ${t === bpm ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>판정 <select id="preset"><option value="lenient">관대</option><option value="default" selected>기본</option><option value="strict">정밀</option></select></label>
         <label><input type="checkbox" id="metro" checked /> 메트로놈</label>
+        ${hasReference ? '<label>연주 방식 <select id="playmode"><option value="along">함께 치기(기준 성부 위에)</option><option value="solo">혼자 치기</option></select></label>' : ''}
       </div>
       ${
         isParts
@@ -308,6 +332,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
       }
       <div class="countin" id="countin" aria-live="polite"></div>
       <div id="score" class="p-score"></div>
+      <p id="precise-note" class="note" hidden>이 템포에서는 음표 사이가 좁아 판정 창이 줄어든 음표(정밀 구간)가 있어요. 처음에는 관대 판정이나 느린 템포를 권해요.</p>
       <p id="landscape" class="landscape-hint" hidden>이 패턴은 화면이 좁아 악보가 작아져요. 가로로 돌려 보세요.</p>
       <div class="live" aria-live="polite"><span id="grade"></span><span id="combo"></span></div>
       <div class="p-actions">
@@ -317,6 +342,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
           <button type="button" data-hint="all">전체 듣기</button>
           <button type="button" data-hint="slow">느리게 보기</button>
           ${isParts ? parts.map((p) => `<button type="button" data-hint="part:${p}">${PARTS[p].label}만 듣기</button>`).join('') : ''}
+          ${base.feel?.type === 'swing' ? '<button type="button" data-hint="straight">스윙 없이 듣기</button>' : ''}
           ${Array.from({ length: base.bars }, (_, b) => `<button type="button" data-hint="bar:${b}">${b + 1}마디만 듣기</button>`).join('')}
         </details>
       </div>
@@ -336,7 +362,9 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
       if (isParts) pattern.notes.forEach((n, i) => n.part && !playParts.includes(n.part) && dim.add(i));
       rendered = renderScore(svgHost, buildScore(pattern), { width: Math.max(280, scoreHost.clientWidth || 800), dimNoteIndices: dim });
       overlay.attach(rendered);
-      overlay.markPrecise([...computeWindows(pattern, bpm, preset).values()].flat().filter((w) => w.precise && (!w.part || playParts.includes(w.part))).map((w) => w.index));
+      const precise = [...computeWindows(pattern, bpm, preset).values()].flat().filter((w) => w.precise && (!w.part || playParts.includes(w.part))).map((w) => w.index);
+      overlay.markPrecise(precise);
+      $('#precise-note').hidden = precise.length === 0 || preset === 'lenient';
       $('#landscape').hidden = !rendered.tooNarrow;
       anchors = timeAnchors(pattern, rendered.anchors, rendered.startX, bpm, 60000 / bpm);
     } catch (e) {
@@ -535,6 +563,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
         alignment: cal.alignment,
         calibrated: cal.calibrated,
         countInBars: bpm < 70 ? 2 : 1,
+        reference: withReference,
       },
       {
         onState: setState,
@@ -560,13 +589,17 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
     let tempo = bpm;
     let partsOnly: DrumPart[] | undefined;
     if (kind === 'slow') tempo = Math.round(bpm * 0.6);
+    // 같은 악보를 straight로: 스윙이 표기가 아니라 시간 매핑이라는 것을 귀로 비교한다(부속 문서 4장)
+    if (kind === 'straight') p = { ...pattern, feel: undefined };
     if (kind.startsWith('part:')) partsOnly = [kind.slice(5) as DrumPart];
     if (kind.startsWith('bar:')) {
       const b = Number(kind.slice(4));
       p = slicePattern(pattern, b, b + 1) ?? pattern;
     }
     const tempAnchors = anchors;
-    if (p !== pattern) {
+    if (kind === 'straight' && rendered) {
+      anchors = timeAnchors(p, rendered.anchors, rendered.startX, tempo, 60000 / tempo);
+    } else if (p !== pattern) {
       // 한 마디만: 커서 없이 소리만
       anchors = [];
     } else if (tempo !== bpm && rendered) anchors = timeAnchors(p, rendered.anchors, rendered.startX, tempo, 60000 / tempo);
@@ -598,6 +631,9 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: 
       draw();
     }
     setState(session?.state ?? 'idle');
+  });
+  root.querySelector<HTMLSelectElement>('#playmode')?.addEventListener('change', (e) => {
+    withReference = (e.target as HTMLSelectElement).value === 'along';
   });
   $<HTMLSelectElement>('#tempo').addEventListener('change', (e) => {
     bpm = Number((e.target as HTMLSelectElement).value);

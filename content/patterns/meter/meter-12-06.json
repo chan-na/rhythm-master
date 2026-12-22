@@ -1,14 +1,14 @@
 {
-  "pickupTicks": 0,
   "id": "meter-12-06",
   "course": "meter",
   "level": 12,
   "title": "6/8 네 마디",
   "timeSignature": "6/8",
-  "bars": 4,
-  "tempos": [40, 50, 60],
-  "recommendedBpm": 50,
   "beatUnit": "dotted-quarter",
+  "bars": 4,
+  "pickupTicks": 0,
+  "recommendedBpm": 50,
+  "tempos": [40, 50, 60],
   "notes": [
     {"tick": 0, "dur": 240},
     {"tick": 240, "dur": 240},

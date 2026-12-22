@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-07-01",
   "course": "drum",
   "level": 7,
   "title": "셔플 하이햇",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 70,
   "tempos": [60, 70, 80, 90],
   "layering": [

@@ -1,11 +1,12 @@
 {
-  "pickupTicks": 0,
   "id": "drum-07-04",
   "course": "drum",
   "level": 7,
   "title": "12/8 슬로우 록",
   "timeSignature": "12/8",
+  "beatUnit": "dotted-quarter",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 50,
   "tempos": [40, 50, 60],
   "layering": [
@@ -13,7 +14,6 @@
     ["hihat", "snare"],
     ["hihat", "snare", "kick"]
   ],
-  "beatUnit": "dotted-quarter",
   "notes": [
     {"tick": 0, "dur": 240, "part": "hihat"},
     {"tick": 240, "dur": 240, "part": "hihat"},

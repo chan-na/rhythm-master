@@ -5,7 +5,7 @@
 // 1) 리듬 표기(박자 연습, 단일 성부): 음가 토큰을 차례로 적는다.
 //      4 8 8 | 4. 8 2 | [8 8 8] 4 r4 2~ | 4 ...
 //    - 1 2 4 8 16 32 = 온·2분·4분·8분·16분·32분, 뒤에 '.' = 점음표
-//    - 앞에 r = 쉼표, 뒤에 ~ = 다음 음과 이음줄, 뒤에 > = 강세(accent 2)
+//    - 앞에 r = 쉼표, 뒤에 ~ = 다음 음과 이음줄, 뒤에 > = 강세(accent 2), 뒤에 g = 고스트(accent 0)
 //    - [ … ] = 셋잇단(3:2). 안의 음가는 이름값이고 실제 길이는 2/3이다
 //    - | = 마디선(검사용. 마디 경계에 맞지 않으면 오류)
 //
@@ -31,13 +31,14 @@ interface Tok {
   rest: boolean;
   tie: boolean;
   accent: boolean;
+  ghost: boolean;
 }
 
 function parseTok(s: string): Tok {
-  const m = /^(r)?(1|2|4|8|16|32)(\.?)(~?)(>?)$/.exec(s);
+  const m = /^(r)?(1|2|4|8|16|32)(\.?)(~?)([>g]?)$/.exec(s);
   if (!m) throw new Error(`리듬 토큰 "${s}"를 읽을 수 없어요.`);
   const base = BASE[m[2]];
-  return { nominal: m[3] ? base * 1.5 : base, rest: !!m[1], tie: !!m[4], accent: !!m[5] };
+  return { nominal: m[3] ? base * 1.5 : base, rest: !!m[1], tie: !!m[4], accent: m[5] === '>', ghost: m[5] === 'g' };
 }
 
 /** 리듬 표기 → 단일 성부 음표 목록 */
@@ -67,6 +68,7 @@ export function rhythm(text: string, head: Pick<PatternHead, 'timeSignature' | '
     if (t.rest) n.rest = true;
     if (t.tie) n.tie = true;
     if (t.accent) n.accent = 2;
+    if (t.ghost) n.accent = 0;
     if (inTuplet) n.tuplet = { id: inTuplet, num: 3, den: 2 };
     notes.push(n);
     tick += dur;
@@ -257,6 +259,19 @@ export interface MeterDef extends PatternHead {
   rhythm: string;
 }
 
+/** 리듬 연습: 사용자가 치는 한 성부(리듬 표기) + 앱이 까는 기준 성부(그리드 표기, 채점 안 함) */
+export interface GrooveDef extends PatternHead {
+  rhythm: string;
+  reference?: GridSpec;
+}
+
+export function buildGroove(def: GrooveDef): Pattern {
+  const { rhythm: r, reference, ...head } = def;
+  const p: Pattern = { pickupTicks: 0, ...head, course: 'groove', notes: rhythm(r, head) };
+  if (reference) p.referenceLayer = grid(reference, head);
+  return p;
+}
+
 export function buildDrum(def: DrumDef): Pattern {
   const { grid: g, ...head } = def;
   return { pickupTicks: 0, ...head, course: head.course ?? 'drum', notes: grid(g, head) };
@@ -268,15 +283,21 @@ export function buildMeter(def: MeterDef): Pattern {
 }
 
 /** JSON 파일 내용(음표 한 줄에 하나, 사람이 읽기 좋게) */
+const KEY_ORDER = ['id', 'course', 'level', 'title', 'timeSignature', 'beatUnit', 'beatGroups', 'bars', 'pickupTicks', 'recommendedBpm', 'tempos', 'feel', 'groove', 'genre', 'layering'];
+
 export function toJson(p: Pattern): string {
-  const { notes, ...head } = p;
+  const { notes, referenceLayer, ...rest } = p;
+  const head: Record<string, unknown> = {};
+  for (const k of KEY_ORDER) if ((rest as Record<string, unknown>)[k] !== undefined) head[k] = (rest as Record<string, unknown>)[k];
+  for (const [k, v] of Object.entries(rest)) if (!(k in head) && v !== undefined) head[k] = v;
   const compact = JSON.stringify(head, null, 2).replace(/\[[^\[\]{}]*\]/g, (a) => a.replace(/\s+/g, ' ').replace(/\[ /g, '[').replace(/ \]/g, ']'));
   const lines = compact.split('\n');
   lines.pop(); // }
   const last = lines.length - 1;
   lines[last] += ',';
-  const body = notes.map((n) => '    ' + JSON.stringify(n).replace(/,"/g, ', "').replace(/":/g, '": ')).join(',\n');
-  return `${lines.join('\n')}\n  "notes": [\n${body}\n  ]\n}\n`;
+  const row = (n: Note) => '    ' + JSON.stringify(n).replace(/,"/g, ', "').replace(/":/g, '": ');
+  const ref = referenceLayer ? `  "referenceLayer": [\n${referenceLayer.map(row).join(',\n')}\n  ],\n` : '';
+  return `${lines.join('\n')}\n${ref}  "notes": [\n${notes.map(row).join(',\n')}\n  ]\n}\n`;
 }
 
 /** 그리드 기호(cellAt의 반대) */

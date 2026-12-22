@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-02-06",
   "course": "drum",
   "level": 2,
   "title": "8비트 끝박 스네어 두 번",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

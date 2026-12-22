@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-01-04",
   "course": "drum",
   "level": 1,
   "title": "하이햇만 8분음표",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 70,
   "tempos": [60, 70, 80, 90],
   "notes": [

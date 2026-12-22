@@ -493,3 +493,42 @@ a {
 .gen-locked {
   margin-bottom: 0.6rem;
 }
+
+/* 리듬 연습(구현 순서 11) */
+.stage .tier {
+  font-size: 0.72rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  color: var(--muted);
+}
+
+.groove-intro .history {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 0.3rem 0;
+}
+
+.listening {
+  margin: 0.2rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+
+.listening li {
+  margin: 0.25rem 0;
+}
+
+.yt {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  aspect-ratio: 16 / 9;
+}
+
+.yt iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

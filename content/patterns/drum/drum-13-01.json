@@ -1,19 +1,19 @@
 {
-  "pickupTicks": 0,
   "id": "drum-13-01",
   "course": "drum",
   "level": 13,
   "title": "레게 원드롭",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 70,
   "tempos": [60, 70, 80, 90],
+  "groove": "reggae-one-drop",
   "layering": [
     ["hihat"],
     ["hihat", "snare"],
     ["hihat", "snare", "kick"]
   ],
-  "groove": "reggae-one-drop",
   "notes": [
     {"tick": 0, "dur": 240, "part": "hihat"},
     {"tick": 240, "dur": 240, "part": "hihat"},

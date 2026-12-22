@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-01-06",
   "course": "drum",
   "level": 1,
   "title": "킥과 스네어 번갈아",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 70,
   "tempos": [60, 70, 80, 90],
   "layering": [

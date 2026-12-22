@@ -1,11 +1,11 @@
 {
-  "pickupTicks": 0,
   "id": "drum-13-03",
   "course": "drum",
   "level": 13,
   "title": "세컨드라인",
   "timeSignature": "4/4",
   "bars": 2,
+  "pickupTicks": 0,
   "recommendedBpm": 80,
   "tempos": [70, 80, 90, 100],
   "layering": [

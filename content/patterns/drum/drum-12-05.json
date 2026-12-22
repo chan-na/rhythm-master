@@ -1,23 +1,23 @@
 {
-  "pickupTicks": 0,
   "id": "drum-12-05",
   "course": "drum",
   "level": 12,
   "title": "재즈 4비트 네 마디",
   "timeSignature": "4/4",
   "bars": 4,
+  "pickupTicks": 0,
   "recommendedBpm": 100,
   "tempos": [80, 100, 120, 140],
-  "layering": [
-    ["ride"],
-    ["ride", "snare"],
-    ["ride", "snare", "kick", "hihat-foot"]
-  ],
   "feel": {
     "type": "swing",
     "swingRatio": 0.6666666666666666,
     "swingUnit": "8th"
   },
+  "layering": [
+    ["ride"],
+    ["ride", "snare"],
+    ["ride", "snare", "kick", "hihat-foot"]
+  ],
   "notes": [
     {"tick": 0, "dur": 480, "part": "ride"},
     {"tick": 480, "dur": 240, "part": "ride"},
