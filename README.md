@@ -21,8 +21,9 @@
 | 2 | 클록·오디오 | 완료 — `src/audio/`, 패턴 도구의 "들어 보기", 소리 출처는 [docs/audio-sources.md](docs/audio-sources.md) |
 | 3 | 입력·캘리브레이션 | 완료 — `src/input/`, [입력 확인 화면](https://chan-na.github.io/rhythm-master/tools/input.html) |
 | 4 | 판정 엔진 | 완료 — `src/judge/`, 화면 없는 시나리오 테스트 |
-| 5 | 악보·커서 | 다음 |
-| 6~12 | 게임 루프 → 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
+| 5 | 악보·커서 | 완료 — `src/score/`, 패턴 도구에 악보와 재생 커서 |
+| 6 | 게임 루프 | 다음 |
+| 7~12 | 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
 
 실기기·사람 귀로만 확인할 수 있는 항목은 [docs/device-tests.md](docs/device-tests.md)에 모아 두고 한 번에 확인해요.
 
@@ -55,4 +56,4 @@ Pull request에서는 테스트·패턴 검사·빌드만 확인하고 배포하
 
 ## 기술 스택
 
-TypeScript + Vite. 정적 사이트라 서버가 없어요. 이후 VexFlow(악보), Web Audio API(소리·박자 기준 시계), Web MIDI(전자드럼), IndexedDB(로컬 저장)를 붙일 예정이에요.
+TypeScript + Vite. 정적 사이트라 서버가 없어요. VexFlow 5.12.0(악보, 정확한 버전 핀), Web Audio API(소리·박자 기준 시계), Web MIDI(전자드럼)를 쓰고, IndexedDB(로컬 저장)를 붙일 예정이에요.

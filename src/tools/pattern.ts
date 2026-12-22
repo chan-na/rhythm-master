@@ -1,10 +1,16 @@
 // 내부 패턴 도구(6.5): JSON 입력 → 불변식 검증 + value·tags 추론 + 파트 × 시간 격자 미리보기.
-// 재생은 구현 순서 2의 오디오 엔진(lookahead 스케줄러)을 쓴다. 악보 렌더(VexFlow)는 구현 순서 5에서 붙인다.
+// 재생은 구현 순서 2의 오디오 엔진(lookahead 스케줄러), 악보는 구현 순서 5의 VexFlow 렌더 + playhead 오버레이.
 import '../style.css';
 import './pattern.css';
 import type { AudioEngine } from '../audio/engine.ts';
 import { attemptFrame, demoSounds } from '../audio/timeline.ts';
 import { PATTERNS } from '../content/index.ts';
+import '../score/score.css';
+import { computeWindows } from '../judge/windows.ts';
+import { buildScore } from '../schema/score.ts';
+import { ScoreOverlay } from '../score/overlay.ts';
+import { type TimedAnchor, playheadX, timeAnchors } from '../score/playhead.ts';
+import { type RenderResult, renderScore } from '../score/render.ts';
 import { PARTS } from '../schema/constants.ts';
 import { columnsByVoice, judgeableNotes, meterOf, modeOf } from '../schema/derive.ts';
 import { annotatePattern } from '../schema/infer.ts';
@@ -36,6 +42,8 @@ root.innerHTML = `
     </section>
     <section>
       <div id="result" aria-live="polite"></div>
+      <div id="score"></div>
+      <p id="landscape" class="landscape-hint" hidden>이 패턴은 화면이 좁아 악보가 작아져요. 가로로 돌려 보세요.</p>
       <div id="grid"></div>
     </section>
   </div>
@@ -45,6 +53,35 @@ const src = root.querySelector<HTMLTextAreaElement>('#src')!;
 const result = root.querySelector<HTMLElement>('#result')!;
 const grid = root.querySelector<HTMLElement>('#grid')!;
 const sample = root.querySelector<HTMLSelectElement>('#sample')!;
+const scoreHost = root.querySelector<HTMLElement>('#score')!;
+const landscape = root.querySelector<HTMLElement>('#landscape')!;
+const overlay = new ScoreOverlay(scoreHost);
+let rendered: RenderResult | null = null;
+let shown: Pattern | null = null;
+
+/** 악보를 다시 그린다(문제 전환·리사이즈에서만). 앵커는 캐시하지 않는다. */
+function drawScore(p: Pattern): void {
+  shown = p;
+  try {
+    const svgHost = scoreHost.querySelector<HTMLElement>('.svg-host') ?? scoreHost.insertBefore(document.createElement('div'), overlay.root);
+    svgHost.className = 'svg-host';
+    rendered = renderScore(svgHost, buildScore(p), { width: Math.max(280, scoreHost.clientWidth || 800) });
+    overlay.attach(rendered);
+    const precise = [...computeWindows(p).values()].flat().filter((w) => w.precise).map((w) => w.index);
+    overlay.markPrecise(precise);
+    landscape.hidden = !rendered.tooNarrow;
+  } catch (e) {
+    scoreHost.querySelector('.svg-host')?.replaceChildren();
+    rendered = null;
+    result.insertAdjacentHTML('beforeend', `<p class="bad">악보를 그리지 못했어요: ${esc((e as Error).message)}</p>`);
+  }
+}
+
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+window.addEventListener('resize', () => {
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => shown && drawScore(shown), 150);
+});
 
 function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -83,7 +120,9 @@ function check(): void {
   result.innerHTML = `<p class="good">통과 · ${modeOf(p) === 'parts' ? '파트 모드' : '단일 성부'} · ${p.timeSignature} · ${p.bars}마디 · 카운트인 ${m.countInBeats}박 · ${counts}</p>${
     r.warnings.length ? `<ul>${list(r.warnings, 'warn')}</ul>` : ''
   }`;
-  drawGrid(annotatePattern(p));
+  const annotated = annotatePattern(p);
+  drawScore(annotated);
+  drawGrid(annotated);
 }
 
 /** 행 = 파트(단일 성부면 한 줄), 열 = 가장 짧은 간격의 칸. 칸 안에 value 약어와 태그를 보인다. */
@@ -186,8 +225,9 @@ playBtn.addEventListener('click', async () => {
   }
   const bpm = Number(bpmInput.value) || p.recommendedBpm;
   const loops = loop.checked ? Infinity : 1;
-  engine.start(demoSounds(p, bpm, { metronome: metro.checked, reference: true, loops }));
+  const t0 = engine.start(demoSounds(p, bpm, { metronome: metro.checked, reference: true, loops }));
   setPlaying(true);
+  runCursor(annotatePattern(p), bpm, t0);
   if (loops === 1) {
     const f = attemptFrame(p, bpm);
     stopTimer = setTimeout(() => setPlaying(false), (f.firstNoteSec + f.patternSec + 0.5) * 1000);
@@ -198,6 +238,28 @@ sample.addEventListener('change', () => {
   const p = PATTERNS.find((x) => x.id === sample.value);
   if (p) bpmInput.value = String(p.recommendedBpm);
 });
+
+/** 재생 중 커서: rAF 시각 → 오디오 축 → 패턴 시각 → 앵커 보간. 판정에는 rAF를 쓰지 않는다. */
+function runCursor(p: Pattern, bpm: number, t0: number): void {
+  if (!rendered || !engine) return;
+  const frame = attemptFrame(p, bpm);
+  const beatMs = (60000 / bpm) * (frame.countInSec > 0 ? 1 : 0);
+  const anchors: TimedAnchor[] = timeAnchors(p, rendered.anchors, rendered.startX, bpm, beatMs);
+  const cycleMs = frame.patternSec * 1000;
+  const step = (perfNow: number) => {
+    if (!playBtn.dataset.playing || !engine) {
+      overlay.setCursor(rendered?.startX ?? 0, false);
+      return;
+    }
+    const audioNow = engine.bridge.perfToAudio(perfNow);
+    let tMs = (audioNow - t0 - frame.tickZeroSec) * 1000;
+    const firstMs = frame.firstNoteSec * 1000 - frame.tickZeroSec * 1000;
+    if (loop.checked && tMs > firstMs + cycleMs) tMs = firstMs + ((tMs - firstMs) % cycleMs);
+    overlay.setCursor(playheadX(anchors, tMs));
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 sample.value = PATTERNS[0]?.id ?? '';
 sample.dispatchEvent(new Event('change'));
