@@ -79,6 +79,8 @@ export interface PatternSoundOptions {
   gain?: number;
   /** referenceLayer도 울림 */
   reference?: boolean;
+  /** 패턴 음표를 울림(기본 true). false면 메트로놈·기준 성부만 */
+  notes?: boolean;
 }
 
 /** 패턴 한 바퀴의 소리(시각 = 패턴 tick 0 기준 초). judgeable 음표만 발음한다(쉼표·tie 연속음 제외). */
@@ -89,7 +91,7 @@ export function patternSounds(p: Pattern, bpm: number = p.recommendedBpm, opts: 
   const cont = tieContinuations(p);
   const partSet = opts.parts ? new Set<DrumPart>(opts.parts) : null;
   p.notes.forEach((n, i) => {
-    if (n.rest || cont.has(i)) return;
+    if (opts.notes === false || n.rest || cont.has(i)) return;
     if (partSet && n.part && !partSet.has(n.part)) return;
     out.push({ at: tickToMs(p, n.tick, bpm) / 1000, sound: sampleFor(n.part, n.articulation), bus: 'demo', gain: gain * accentGain(n.accent), tag: i });
   });

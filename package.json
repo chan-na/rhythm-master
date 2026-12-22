@@ -12,10 +12,14 @@
     "patterns": "node --experimental-strip-types --no-warnings scripts/patterns.ts"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^22.20.8",
     "happy-dom": "^21.0.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "vexflow": "5.12.0"
   }
 }

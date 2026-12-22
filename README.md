@@ -3,7 +3,7 @@
 드럼 악보를 읽고, 파트(킥·스네어·하이햇 등)마다 정확한 박자에 쳐서 그루브와 리듬을 익히는 웹 연습 앱이에요.
 
 - 사이트: https://chan-na.github.io/rhythm-master/
-- 지금 상태: 기획 문서 9장 구현 순서대로 만들고 있어요. 진행 상황은 아래 표를 봐 주세요.
+- 지금 상태: 기획 문서 9장 구현 순서대로 만들고 있어요. 첫 화면에서 드럼 코스·박자 연습을 골라 칠 수 있어요.
 
 ## 기획 문서
 
@@ -19,8 +19,12 @@
 |---|---|---|
 | 1 | 스키마·검증기·도구 | 완료 — `src/schema/`, `npm run patterns`, [패턴 도구](https://chan-na.github.io/rhythm-master/tools/pattern.html) |
 | 2 | 클록·오디오 | 완료 — `src/audio/`, 패턴 도구의 "들어 보기", 소리 출처는 [docs/audio-sources.md](docs/audio-sources.md) |
-| 3 | 입력·캘리브레이션 | 다음 |
-| 4~12 | 판정 엔진 → 악보·커서 → 게임 루프 → 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
+| 3 | 입력·캘리브레이션 | 완료 — `src/input/`, [입력 확인 화면](https://chan-na.github.io/rhythm-master/tools/input.html) |
+| 4 | 판정 엔진 | 완료 — `src/judge/`, 화면 없는 시나리오 테스트 |
+| 5 | 악보·커서 | 완료 — `src/score/`, 패턴 도구에 악보와 재생 커서 |
+| 6 | 게임 루프 | 완료 — `src/game/`, `src/app/`, 첫 화면이 연습 앱 |
+| 7 | 저장·계측 | 다음 |
+| 8~12 | 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
 
 실기기·사람 귀로만 확인할 수 있는 항목은 [docs/device-tests.md](docs/device-tests.md)에 모아 두고 한 번에 확인해요.
 
@@ -53,4 +57,4 @@ Pull request에서는 테스트·패턴 검사·빌드만 확인하고 배포하
 
 ## 기술 스택
 
-TypeScript + Vite. 정적 사이트라 서버가 없어요. 이후 VexFlow(악보), Web Audio API(소리·박자 기준 시계), Web MIDI(전자드럼), IndexedDB(로컬 저장)를 붙일 예정이에요.
+TypeScript + Vite. 정적 사이트라 서버가 없어요. VexFlow 5.12.0(악보, 정확한 버전 핀), Web Audio API(소리·박자 기준 시계), Web MIDI(전자드럼)를 쓰고, IndexedDB(로컬 저장)를 붙일 예정이에요.

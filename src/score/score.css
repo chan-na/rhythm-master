@@ -1,0 +1,70 @@
+/* 악보(정적 SVG) + 오버레이(동적) */
+.score-host {
+  position: relative;
+  overflow-x: auto;
+  color: var(--fg);
+}
+
+.score-host svg {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  .score-host svg {
+    filter: invert(0.92);
+  }
+}
+
+.score-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.score-cursor {
+  position: absolute;
+  top: 18px;
+  bottom: 10px;
+  left: -1px;
+  width: 2px;
+  background: var(--accent);
+  will-change: transform;
+}
+
+.score-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -1.6rem 0 0 -0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.score-precise {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.g-perfect { color: #2b8a3e; }
+.g-good { color: #e0a100; }
+.g-early, .g-late { color: #e8590c; }
+.g-miss { color: #e03131; }
+.g-wrong { color: #9c36b5; }
+.g-extra { color: #868e96; }
+
+@media (prefers-reduced-motion: reduce) {
+  .score-mark { transition: none; }
+}
+
+.landscape-hint {
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
