@@ -3,6 +3,12 @@
 import type { AudioEngine } from '../audio/engine.ts';
 import { stageOf } from '../content/courses.ts';
 import { PATTERNS } from '../content/index.ts';
+import { type Diagnosis, diagnose } from '../learn/diagnose.ts';
+import { attendanceStreak, dailyPlan, drillPatterns } from '../learn/review.ts';
+import { assertValidPattern } from '../schema/validate.ts';
+import { annotatePattern } from '../schema/infer.ts';
+import { openEditor } from './editor.ts';
+import { customSection, dailyCard, habitCard, resultDetail } from './learn-ui.ts';
 import { Session, allParts, worstBar } from '../game/session.ts';
 import { buildRecord, type AttemptRecord } from '../game/record.ts';
 import { slicePattern } from '../game/slice.ts';
@@ -31,6 +37,35 @@ let store: Store;
 let settings: Settings;
 let best: Record<string, Best> = {};
 let storageError: string | null = null;
+/** 이 기기에 저장된 '내 패턴'(검증·추론을 마친 것) */
+let customs: Pattern[] = [];
+let lastDiagnosis: Diagnosis | null = null;
+
+function findPattern(id: string): Pattern | undefined {
+  return PATTERNS.find((p) => p.id === id) ?? customs.find((p) => p.id === id);
+}
+
+async function loadCustoms(): Promise<void> {
+  if (!store) return;
+  const out: Pattern[] = [];
+  for (const raw of await store.customPatterns()) {
+    try {
+      assertValidPattern(raw);
+      out.push(annotatePattern(raw));
+    } catch {
+      // 검증을 못 넘는 옛 패턴은 목록에서 뺀다(지우지는 않는다)
+    }
+  }
+  customs = out.sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''));
+}
+
+const hasRest = (id: string) => !!findPattern(id)?.notes.some((n) => n.rest);
+
+async function computeDiagnosis(): Promise<Diagnosis | null> {
+  if (!store) return null;
+  lastDiagnosis = diagnose(await store.listAttempts(), { hasRest });
+  return lastDiagnosis;
+}
 let engine: AudioEngine | null = null;
 let hub: InputHub | null = null;
 let session: Session | null = null;
@@ -94,8 +129,27 @@ export async function mountApp(root: HTMLElement): Promise<void> {
     const { defaults } = await import('../store/settings.ts');
     settings = defaults();
   }
-  const showHome = () => {
+  try {
+    await loadCustoms();
+  } catch {
+    customs = [];
+  }
+  const showHome = async () => {
     const courses = ['drum', 'meter'].filter((c) => PATTERNS.some((p) => p.course === c));
+    const now = Date.now();
+    let today = '';
+    let habit = '';
+    if (store) {
+      try {
+        const [q, days] = [await store.getReview(), await store.getDays()];
+        const all = [...PATTERNS, ...customs];
+        today = dailyCard(dailyPlan(q, best, PATTERNS, now), attendanceStreak(days, now), (id) => all.find((p) => p.id === id));
+        const d = await computeDiagnosis();
+        if (d) habit = habitCard(d);
+      } catch {
+        // 학습 카드는 기록을 못 읽어도 연습을 막지 않는다
+      }
+    }
     root.innerHTML = `
       <header class="app-head">
         <h1>RhythmMaster</h1>
@@ -103,7 +157,10 @@ export async function mountApp(root: HTMLElement): Promise<void> {
         ${settings.calibration.calibrated ? '' : '<p class="calib-hint">소리·화면 지연을 아직 안 맞췄어요. <a href="tools/input.html">캘리브레이션</a>을 하면 판정이 정확해져요.</p>'}
         ${storageError ? `<p class="calib-hint bad">${esc(storageError)}</p>` : ''}
       </header>
+      ${today}
+      ${habit}
       ${courses.map((c) => courseSection(c)).join('')}
+      ${customSection(customs)}
       <section class="backup">
         <h2>기록</h2>
         <p class="note">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 백업하려면 내보내기 파일을 쓰세요.</p>
@@ -115,22 +172,69 @@ export async function mountApp(root: HTMLElement): Promise<void> {
       </section>
       <footer class="app-foot"><a href="tools/input.html">입력·캘리브레이션</a> · <a href="tools/pattern.html">패턴 도구</a> · 빌드 ${__BUILD_TIME__}</footer>
     `;
+    const home = () => void showHome();
     root.querySelector('#export')!.addEventListener('click', () => exportFlow(root.querySelector('#backup-out')!));
-    root.querySelector<HTMLInputElement>('#import')!.addEventListener('change', (e) => importFlow(e.target as HTMLInputElement, root.querySelector('#backup-out')!, showHome));
-    root.querySelectorAll<HTMLButtonElement>('.pattern').forEach((b) => b.addEventListener('click', () => openPractice(root, PATTERNS.find((p) => p.id === b.dataset.id)!, showHome)));
+    root.querySelector<HTMLInputElement>('#import')!.addEventListener('change', (e) => importFlow(e.target as HTMLInputElement, root.querySelector('#backup-out')!, home));
+    root.querySelectorAll<HTMLButtonElement>('.pattern').forEach((b) => b.addEventListener('click', () => openPractice(root, findPattern(b.dataset.id!)!, home)));
+    root.querySelectorAll<HTMLButtonElement>('.plan').forEach((b) =>
+      b.addEventListener('click', () => openPractice(root, findPattern(b.dataset.id!)!, home, { track: b.dataset.kind === 'sight' ? 'sight' : 'practice' })),
+    );
+    root.querySelectorAll<HTMLButtonElement>('.drill').forEach((b) =>
+      b.addEventListener('click', () => {
+        const f = lastDiagnosis?.findings[Number(b.dataset.finding)];
+        if (!f?.drill) return;
+        if (f.drill.type === 'part') {
+          const part = f.drill.part;
+          // 그 파트가 들어 있는 패턴 중 최근에 친 것(없으면 코스 앞쪽)을 그 파트만 치는 부분 연습으로
+          const withPart = PATTERNS.filter((p) => allParts(p).includes(part) && allParts(p).length > 1);
+          const recent = withPart.filter((p) => best[p.id]).sort((a, z) => best[z.id].lastTs - best[a.id].lastTs)[0] ?? withPart[0];
+          if (recent) openPractice(root, recent, home, { playParts: [part] });
+        } else {
+          const p = drillPatterns(f.drill.type, f.drill.key, PATTERNS).find((x) => !best[x.id]?.stars) ?? drillPatterns(f.drill.type, f.drill.key, PATTERNS)[0];
+          if (p) openPractice(root, p, home);
+        }
+      }),
+    );
+    const edit = (existing?: Pattern) =>
+      openEditor(root, {
+        existing,
+        save: async (p) => {
+          await store?.saveCustomPattern(p);
+          await loadCustoms();
+        },
+        practice: (p) => openPractice(root, findPattern(p.id) ?? p, home),
+        back: home,
+      });
+    root.querySelector('#new-custom')?.addEventListener('click', () => edit());
+    root.querySelectorAll<HTMLButtonElement>('.custom-row .edit').forEach((b) => b.addEventListener('click', () => edit(findPattern(b.dataset.id!))));
+    root.querySelectorAll<HTMLButtonElement>('.custom-row .del').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const p = findPattern(b.dataset.id!);
+        if (!p || !confirm(`"${p.title ?? p.id}"를 지울까요? 되돌릴 수 없어요.`)) return;
+        await store?.deleteCustomPattern(p.id);
+        await loadCustoms();
+        home();
+      }),
+    );
   };
-  showHome();
+  await showHome();
 }
 
 // ── 연습 화면 ───────────────────────────────────────
-function openPractice(root: HTMLElement, base: Pattern, back: () => void): void {
+interface PracticeInit {
+  track?: 'practice' | 'sight';
+  /** 이 파트만 치는 부분 연습으로 연다(약점 드릴) */
+  playParts?: DrumPart[];
+}
+
+function openPractice(root: HTMLElement, base: Pattern, back: () => void, init: PracticeInit = {}): void {
   let pattern = base;
   const isParts = modeOf(base) === 'parts';
   const parts = allParts(base);
-  let track: 'practice' | 'sight' = 'practice';
+  let track: 'practice' | 'sight' = init.track ?? 'practice';
   let preset: PresetName = 'default';
   let bpm = base.recommendedBpm;
-  let playParts: DrumPart[] = [...parts];
+  let playParts: DrumPart[] = init.playParts?.filter((p) => parts.includes(p)).length ? init.playParts.filter((p) => parts.includes(p)) : [...parts];
   let hintsUsed = 0;
   let rendered: RenderResult | null = null;
   let anchors: TimedAnchor[] = [];
@@ -145,19 +249,19 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
       <header class="p-head">
         <button type="button" class="back">← 목록</button>
         <div class="p-title">
-          <b>${esc(COURSE_LABEL[base.course ?? 'custom'])} ${base.level ?? ''}단계</b> · ${esc(base.title ?? base.id)}
+          <b>${esc(COURSE_LABEL[base.course ?? 'custom'])}${base.level ? ` ${base.level}단계` : ''}</b> · ${esc(base.title ?? base.id)}
           <span class="meta">${esc(base.timeSignature)} ${BEAT_SYMBOL[base.beatUnit ?? 'quarter']}=<span id="bpm-label">${bpm}</span>${base.feel?.type === 'swing' ? ' · Swing' : ''}</span>
         </div>
       </header>
       <div class="p-controls">
-        <label>트랙 <select id="track"><option value="practice">연습</option><option value="sight">초견(힌트 없음)</option></select></label>
+        <label>트랙 <select id="track"><option value="practice">연습</option><option value="sight" ${track === 'sight' ? 'selected' : ''}>초견(힌트 없음)</option></select></label>
         <label>템포 <select id="tempo">${tempos.map((t) => `<option value="${t}" ${t === bpm ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>판정 <select id="preset"><option value="lenient">관대</option><option value="default" selected>기본</option><option value="strict">정밀</option></select></label>
         <label><input type="checkbox" id="metro" checked /> 메트로놈</label>
       </div>
       ${
         isParts
-          ? `<div class="p-parts" id="parts"><span>칠 파트</span>${parts.map((p) => `<label><input type="checkbox" value="${p}" checked /> ${PARTS[p].label}</label>`).join('')}<span class="note" id="layer-hint"></span></div>`
+          ? `<div class="p-parts" id="parts"><span>칠 파트</span>${parts.map((p) => `<label><input type="checkbox" value="${p}" ${playParts.includes(p) ? 'checked' : ''} /> ${PARTS[p].label}</label>`).join('')}<span class="note" id="layer-hint"></span></div>`
           : ''
       }
       <div class="countin" id="countin" aria-live="polite"></div>
@@ -285,7 +389,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
     };
     lastResult = buildRecord(judge, ctx);
     const { record, summary } = lastResult;
-    const counted = pattern.id === base.id; // 구간 반복은 진도에 넣지 않는다
+    const counted = pattern.id === base.id && base.course !== 'custom'; // 구간 반복·내 패턴은 진도에 넣지 않는다
     saveAttempt(record, counted);
     const res = $('#result');
     const t = summary.tally;
@@ -307,6 +411,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
         ${partLine ? `<p class="note">${partLine}</p>` : ''}
         <p class="note">● Perfect ${t.perfect} · ◆ Good ${t.good} · ▲ 너무 빠름 ${t.earlyMiss} · ▼ 너무 늦음 ${t.lateMiss} · ✕ Miss ${t.miss}${isParts ? ` · ⇄ 파트 착오 ${t.wrongPart}` : ''} · ⚠ 과잉 ${t.extra}</p>
         ${prereqHint(base, record.result.stars)}
+        ${resultDetail(record, lastDiagnosis)}
         ${!record.fullParts ? '<p class="note">부분 연습이라 별점·진도에는 들어가지 않아요. 모든 파트를 쳐서 통과해 보세요.</p>' : ''}
         ${drift.partHabit.length ? `<p class="note">${drift.partHabit.map((p) => PARTS[p].label).join('·')}이(가) 다른 파트와 다르게 ${(record.offsetByPartMs[drift.partHabit[0]] ?? 0) > 0 ? '늦어요' : '빨라요'}. 그 파트만 골라 연습해 보세요.</p>` : ''}
         <div class="row">
@@ -338,7 +443,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
       draw();
     });
     res.querySelector('#next')?.addEventListener('click', () => {
-      const list = PATTERNS.filter((p) => p.course === base.course);
+      const list = base.course === 'custom' ? customs : PATTERNS.filter((p) => p.course === base.course);
       const next = list[list.indexOf(base) + 1];
       if (next) openPractice(root, next, back);
       else back();

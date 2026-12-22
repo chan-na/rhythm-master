@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildDrum, buildMeter, grid, rhythm, toJson } from '../author.ts';
+import { autoLayering, buildDrum, buildMeter, grid, rhythm, toJson } from '../author.ts';
 import { DRUM_STAGES, METER_STAGES } from '../courses.ts';
-import { DRUM, autoLayering } from '../defs/drum.ts';
+import { DRUM } from '../defs/drum.ts';
 import { METER } from '../defs/meter.ts';
 import { PATTERNS } from '../index.ts';
 import { allParts } from '../../game/session.ts';

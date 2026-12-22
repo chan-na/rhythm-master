@@ -1,24 +1,10 @@
 // 드럼 코스 1~13단계 큐레이션 패턴(5.4). 손으로 쓴 JSON(drum-01-01 등)과 번호가 겹치지 않게 둔다.
 // 그리드 표기는 src/content/author.ts 머리말 참고. npm run content 로 JSON을 다시 쓴다.
 import type { DrumPart } from '../../schema/types.ts';
-import type { DrumDef, GridSpec } from '../author.ts';
+import { autoLayering, type DrumDef, type GridSpec } from '../author.ts';
 
 /** 마디 하나를 n번 되풀이 */
 const r = (bar: string, n = 2) => Array(n).fill(bar).join('|');
-
-const TIMEKEEPERS: DrumPart[] = ['hihat', 'ride', 'snare', 'crash'];
-const FEET: DrumPart[] = ['kick', 'hihat-foot'];
-
-/** 쌓기 순서(3.6) 기본값: 박을 세는 손 → 손 전부 → 발까지 */
-export function autoLayering(parts: DrumPart[]): DrumPart[][] | undefined {
-  if (parts.length < 2) return undefined;
-  const hands = parts.filter((p) => !FEET.includes(p));
-  const keeper = TIMEKEEPERS.find((p) => hands.includes(p)) ?? parts[0];
-  const steps = [[keeper], hands, parts].filter((s) => s.length > 0);
-  const out: DrumPart[][] = [];
-  for (const s of steps) if (!out.some((o) => o.length === s.length)) out.push(s);
-  return out;
-}
 
 type Extra = Partial<Omit<DrumDef, 'grid'>>;
 type Row = [num: number, title: string, grid: GridSpec, extra?: Extra];

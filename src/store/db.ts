@@ -6,6 +6,7 @@ import type { AttemptRecord } from '../game/record.ts';
 import type { CalibrationRecord } from '../input/calibration.ts';
 import type { Pattern } from '../schema/types.ts';
 import { type Settings, defaults } from './settings.ts';
+import { applyAttempt, dayNumber, type ReviewQueue } from '../learn/review.ts';
 
 const DB_NAME = 'rhythm-master';
 const DB_VERSION = 1;
@@ -55,6 +56,9 @@ export interface ExportFile {
   reports: unknown[];
   aggregates: Record<string, Agg>;
   progress: Record<string, Best>;
+  /** 복습 큐·출석(4.4). 7단계 파일에는 없을 수 있다. */
+  review?: ReviewQueue;
+  days?: number[];
 }
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
@@ -192,6 +196,14 @@ export class Store {
     }
     kv.put(progress, 'progress');
     kv.put(aggs, 'aggregates');
+    // 출석(연습한 날)과 복습 큐(4.4)
+    const days = ((await req(kv.get('days'))) as number[] | undefined) ?? [];
+    const today = dayNumber(rec.ts);
+    if (!days.includes(today)) kv.put([...days, today].slice(-400), 'days');
+    if (counted && rec.fullParts) {
+      const q = ((await req(kv.get('review'))) as ReviewQueue | undefined) ?? {};
+      kv.put(applyAttempt(q, rec.patternId, rec.result.stars, rec.ts), 'review');
+    }
     const count = await req(attempts.count());
     if (count > MAX_ATTEMPTS) {
       let drop = count - MAX_ATTEMPTS;
@@ -209,6 +221,14 @@ export class Store {
     }
     await done(tx);
     return { firstClear, best: progress };
+  }
+
+  async getReview(): Promise<ReviewQueue> {
+    return (await this.getKv<ReviewQueue>('review')) ?? {};
+  }
+
+  async getDays(): Promise<number[]> {
+    return (await this.getKv<number[]>('days')) ?? [];
   }
 
   async listAttempts(): Promise<AttemptRecord[]> {
@@ -264,6 +284,8 @@ export class Store {
       reports: await this.listReports(),
       aggregates: await this.getAggregates(),
       progress: await this.getProgress(),
+      review: await this.getReview(),
+      days: await this.getDays(),
     };
   }
 
@@ -287,6 +309,8 @@ export class Store {
     kv.put(next, 'settings');
     kv.put(file.progress ?? {}, 'progress');
     kv.put(file.aggregates ?? {}, 'aggregates');
+    kv.put(file.review ?? {}, 'review');
+    kv.put(file.days ?? [], 'days');
     kv.delete('calibrationHistory');
     tx.objectStore('attempts').clear();
     for (const a of (file.attempts ?? []).slice(-MAX_ATTEMPTS)) tx.objectStore('attempts').add(a);

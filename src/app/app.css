@@ -297,3 +297,191 @@ a {
 .bad {
   color: #e03131;
 }
+
+/* ── 학습 기능(구현 순서 9) ── */
+.card {
+  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  margin: 1rem 0;
+}
+
+.card h2 {
+  font-size: 1.1rem;
+  margin: 0.2rem 0 0.4rem;
+}
+
+.streak {
+  font-size: 0.85rem;
+  font-weight: normal;
+  color: var(--accent);
+  margin-left: 0.4rem;
+}
+
+.plan-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.plan {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.plan .kind {
+  font-size: 0.75rem;
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--muted);
+  min-width: 3rem;
+  text-align: center;
+}
+
+.plan .kind.review {
+  border-color: #2f9e44;
+  color: #2f9e44;
+}
+
+.plan .kind.sight {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.findings {
+  padding-left: 1.1rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.findings li {
+  margin: 0.35rem 0;
+}
+
+.hist {
+  width: 100%;
+  max-width: 22rem;
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.hist rect.ok {
+  fill: #2f9e44;
+}
+
+.hist rect.early,
+.hist rect.late {
+  fill: var(--muted);
+}
+
+.hist line {
+  stroke: var(--fg);
+  stroke-dasharray: 2 2;
+}
+
+.hist text {
+  font-size: 7px;
+  fill: var(--muted);
+}
+
+.stats {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin: 0.4rem 0;
+}
+
+.stats th,
+.stats td {
+  padding: 0.15rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
+.stats th[scope='row'],
+.stats thead th:first-child {
+  text-align: left;
+}
+
+.result .detail {
+  margin: 0.5rem 0;
+}
+
+.custom-row {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.custom-row .pattern {
+  flex: 1;
+}
+
+.custom-row .meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* 내 패턴 에디터 */
+.e-parts {
+  border: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+}
+
+.e-parts legend {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.2rem;
+}
+
+.e-grid-wrap {
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.e-grid {
+  border-collapse: collapse;
+}
+
+.e-grid th {
+  text-align: right;
+  padding-right: 0.4rem;
+  font-weight: normal;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.e-grid td {
+  padding: 1px;
+}
+
+.e-grid button {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  background: transparent;
+  color: var(--fg);
+}
+
+.e-grid button.beat {
+  border-left: 2px solid var(--muted);
+}
+
+.e-grid button.bar {
+  border-left: 3px solid var(--fg);
+}
+
+.e-grid button.on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}

@@ -234,6 +234,21 @@ export function grid(spec: GridSpec, head: Pick<PatternHead, 'timeSignature' | '
 }
 
 // ── 패턴 조립 ─────────────────────────────────────────
+const TIMEKEEPERS: DrumPart[] = ['hihat', 'ride', 'snare', 'crash'];
+const FEET: DrumPart[] = ['kick', 'hihat-foot'];
+
+/** 쌓기 순서(3.6) 기본값: 박을 세는 손 → 손 전부 → 발까지 */
+export function autoLayering(parts: DrumPart[]): DrumPart[][] | undefined {
+  if (parts.length < 2) return undefined;
+  const hands = parts.filter((p) => !FEET.includes(p));
+  const keeper = TIMEKEEPERS.find((p) => hands.includes(p)) ?? parts[0];
+  const steps = [[keeper], hands, parts].filter((s) => s.length > 0);
+  const out: DrumPart[][] = [];
+  for (const s of steps) if (!out.some((o) => o.length === s.length)) out.push(s);
+  return out;
+}
+
+
 export interface DrumDef extends PatternHead {
   grid: GridSpec;
 }
@@ -262,4 +277,42 @@ export function toJson(p: Pattern): string {
   lines[last] += ',';
   const body = notes.map((n) => '    ' + JSON.stringify(n).replace(/,"/g, ', "').replace(/":/g, '": ')).join(',\n');
   return `${lines.join('\n')}\n  "notes": [\n${body}\n  ]\n}\n`;
+}
+
+/** 그리드 기호(cellAt의 반대) */
+function charOf(n: Note): string {
+  if (n.accent === 2) return 'X';
+  if (n.accent === 0) return 'g';
+  if (n.articulation === 'open') return 'o';
+  if (n.articulation === 'cross-stick') return 'c';
+  if (n.articulation === 'bell') return 'b';
+  return 'x';
+}
+
+/**
+ * 파트 모드 패턴 → 그리드 표기('내 패턴' 고치기). 칸은 셋잇단 위치가 있으면 160, 아니면 120.
+ * 이음줄 뒤쪽 음표는 소리가 없으므로 넣지 않는다.
+ */
+export function gridOf(p: Pattern): GridSpec | null {
+  const m = meterOf(p);
+  if (!m || m.pickupTicks) return null;
+  const hits = p.notes.filter((n) => !n.rest && n.part);
+  if (hits.length === 0) return null;
+  const step = hits.some((n) => n.tick % 120 !== 0) ? 160 : 120;
+  if (hits.some((n) => n.tick % step !== 0)) return null;
+  const cells = (m.barTicks * p.bars) / step;
+  const parts: Partial<Record<DrumPart, string>> = {};
+  const tiedInto = new Set<number>();
+  p.notes.forEach((n, i) => {
+    if (!n.tie) return;
+    const next = p.notes.findIndex((x, j) => j > i && x.part === n.part && x.tick === n.tick + n.dur);
+    if (next >= 0) tiedInto.add(next);
+  });
+  p.notes.forEach((n, i) => {
+    if (n.rest || !n.part || tiedInto.has(i)) return;
+    const row = (parts[n.part] ??= '-'.repeat(cells)).split('');
+    row[n.tick / step] = charOf(n);
+    parts[n.part] = row.join('');
+  });
+  return { step, parts };
 }
