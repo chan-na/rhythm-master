@@ -25,6 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
+      - run: npm run patterns
       - run: npm run build
       - if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5

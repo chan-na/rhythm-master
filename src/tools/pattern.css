@@ -1,0 +1,126 @@
+body {
+  display: block;
+  padding: 1.5rem;
+}
+
+.tool-head h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.tool-head p {
+  margin: 0.25rem 0 1rem;
+  color: var(--muted);
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) minmax(18rem, 1.4fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 52rem) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 28rem;
+  padding: 0.6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+button {
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.good {
+  color: #2b8a3e;
+  font-weight: 600;
+}
+
+.bad {
+  color: #e03131;
+}
+
+.warn {
+  color: #e8590c;
+}
+
+ul {
+  padding-left: 1.2rem;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+th,
+td {
+  min-width: 1.4rem;
+  height: 1.6rem;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
+th[scope='row'] {
+  padding: 0 0.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bar {
+  border-left: 2px solid var(--fg);
+}
+
+.beat {
+  color: var(--muted);
+}
+
+.hit {
+  color: var(--accent);
+}
+
+.ghost {
+  opacity: 0.45;
+}
+
+.cont,
+.rest {
+  color: var(--muted);
+}
