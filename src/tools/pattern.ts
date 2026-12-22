@@ -1,7 +1,9 @@
 // 내부 패턴 도구(6.5): JSON 입력 → 불변식 검증 + value·tags 추론 + 파트 × 시간 격자 미리보기.
-// 악보 렌더(VexFlow)와 재생은 구현 순서 2·5에서 이 화면에 붙인다.
+// 재생은 구현 순서 2의 오디오 엔진(lookahead 스케줄러)을 쓴다. 악보 렌더(VexFlow)는 구현 순서 5에서 붙인다.
 import '../style.css';
 import './pattern.css';
+import type { AudioEngine } from '../audio/engine.ts';
+import { attemptFrame, demoSounds } from '../audio/timeline.ts';
 import { PATTERNS } from '../content/index.ts';
 import { PARTS } from '../schema/constants.ts';
 import { columnsByVoice, judgeableNotes, meterOf, modeOf } from '../schema/derive.ts';
@@ -24,6 +26,12 @@ root.innerHTML = `
       <div class="row">
         <button id="check" type="button">검사</button>
         <button id="fill" type="button">value·tags 채우기</button>
+      </div>
+      <div class="row play">
+        <button id="play" type="button">▶ 들어 보기</button>
+        <label>BPM <input id="bpm" type="number" min="20" max="300" step="1" /></label>
+        <label><input id="metro" type="checkbox" checked /> 메트로놈</label>
+        <label><input id="loop" type="checkbox" /> 반복</label>
       </div>
     </section>
     <section>
@@ -147,6 +155,48 @@ sample.addEventListener('change', () => {
   if (!p) return;
   src.value = pretty(p);
   check();
+});
+
+// ── 재생 ──────────────────────────────────────────────
+const playBtn = root.querySelector<HTMLButtonElement>('#play')!;
+const bpmInput = root.querySelector<HTMLInputElement>('#bpm')!;
+const metro = root.querySelector<HTMLInputElement>('#metro')!;
+const loop = root.querySelector<HTMLInputElement>('#loop')!;
+let engine: AudioEngine | null = null;
+let stopTimer: ReturnType<typeof setTimeout> | null = null;
+
+function setPlaying(on: boolean): void {
+  playBtn.textContent = on ? '■ 멈추기' : '▶ 들어 보기';
+  playBtn.dataset.playing = on ? '1' : '';
+}
+
+playBtn.addEventListener('click', async () => {
+  if (playBtn.dataset.playing) {
+    engine?.stop();
+    if (stopTimer) clearTimeout(stopTimer);
+    setPlaying(false);
+    return;
+  }
+  const p = parse();
+  if (!p || !validatePattern(p).ok) return check();
+  if (!engine) {
+    const { AudioEngine } = await import('../audio/engine.ts');
+    engine = await AudioEngine.create();
+    engine.onInterrupt(() => setPlaying(false));
+  }
+  const bpm = Number(bpmInput.value) || p.recommendedBpm;
+  const loops = loop.checked ? Infinity : 1;
+  engine.start(demoSounds(p, bpm, { metronome: metro.checked, reference: true, loops }));
+  setPlaying(true);
+  if (loops === 1) {
+    const f = attemptFrame(p, bpm);
+    stopTimer = setTimeout(() => setPlaying(false), (f.firstNoteSec + f.patternSec + 0.5) * 1000);
+  }
+});
+
+sample.addEventListener('change', () => {
+  const p = PATTERNS.find((x) => x.id === sample.value);
+  if (p) bpmInput.value = String(p.recommendedBpm);
 });
 
 sample.value = PATTERNS[0]?.id ?? '';
