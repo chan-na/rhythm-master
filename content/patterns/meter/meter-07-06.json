@@ -1,0 +1,21 @@
+{
+  "pickupTicks": 0,
+  "id": "meter-07-06",
+  "course": "meter",
+  "level": 7,
+  "title": "4분 셋잇단",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "tempos": [50, 60, 70, 80],
+  "recommendedBpm": 60,
+  "notes": [
+    {"tick": 0, "dur": 320, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 320, "dur": 320, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 640, "dur": 320, "tuplet": {"id": "t1", "num": 3, "den": 2}},
+    {"tick": 960, "dur": 960},
+    {"tick": 1920, "dur": 320, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 2240, "dur": 320, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 2560, "dur": 320, "tuplet": {"id": "t2", "num": 3, "den": 2}},
+    {"tick": 2880, "dur": 960}
+  ]
+}

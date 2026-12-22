@@ -94,10 +94,41 @@ a {
   align-items: baseline;
 }
 
-.pattern .lv {
+.stage {
+  border-bottom: 1px solid var(--line, #8883);
+  padding: 0.3rem 0;
+}
+
+.stage > summary {
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+}
+
+.stage .lv {
   color: var(--muted);
   font-size: 0.85rem;
   min-width: 3.2rem;
+}
+
+.stage > summary .ttl {
+  flex: 1;
+  font-weight: 600;
+}
+
+.stage .count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stage .about {
+  margin: 0.1rem 0 0.4rem;
+}
+
+.stage .levels {
+  margin-bottom: 0.6rem;
 }
 
 .pattern .ttl {

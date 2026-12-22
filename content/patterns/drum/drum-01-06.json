@@ -1,0 +1,33 @@
+{
+  "pickupTicks": 0,
+  "id": "drum-01-06",
+  "course": "drum",
+  "level": 1,
+  "title": "킥과 스네어 번갈아",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "recommendedBpm": 70,
+  "tempos": [60, 70, 80, 90],
+  "layering": [
+    ["snare"],
+    ["snare", "kick"]
+  ],
+  "notes": [
+    {"tick": 0, "dur": 480, "rest": true, "voice": 1},
+    {"tick": 480, "dur": 480, "part": "snare"},
+    {"tick": 960, "dur": 480, "rest": true, "voice": 1},
+    {"tick": 1440, "dur": 480, "part": "snare"},
+    {"tick": 1920, "dur": 480, "rest": true, "voice": 1},
+    {"tick": 2400, "dur": 480, "part": "snare"},
+    {"tick": 2880, "dur": 480, "rest": true, "voice": 1},
+    {"tick": 3360, "dur": 480, "part": "snare"},
+    {"tick": 0, "dur": 480, "part": "kick"},
+    {"tick": 480, "dur": 480, "rest": true, "voice": 2},
+    {"tick": 960, "dur": 480, "part": "kick"},
+    {"tick": 1440, "dur": 480, "rest": true, "voice": 2},
+    {"tick": 1920, "dur": 480, "part": "kick"},
+    {"tick": 2400, "dur": 480, "rest": true, "voice": 2},
+    {"tick": 2880, "dur": 480, "part": "kick"},
+    {"tick": 3360, "dur": 480, "rest": true, "voice": 2}
+  ]
+}

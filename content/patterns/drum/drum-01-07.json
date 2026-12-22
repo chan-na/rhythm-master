@@ -1,0 +1,41 @@
+{
+  "pickupTicks": 0,
+  "id": "drum-01-07",
+  "course": "drum",
+  "level": 1,
+  "title": "하이햇 8분 + 킥 4분",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "recommendedBpm": 70,
+  "tempos": [60, 70, 80, 90],
+  "layering": [
+    ["hihat"],
+    ["hihat", "kick"]
+  ],
+  "notes": [
+    {"tick": 0, "dur": 240, "part": "hihat"},
+    {"tick": 240, "dur": 240, "part": "hihat"},
+    {"tick": 480, "dur": 240, "part": "hihat"},
+    {"tick": 720, "dur": 240, "part": "hihat"},
+    {"tick": 960, "dur": 240, "part": "hihat"},
+    {"tick": 1200, "dur": 240, "part": "hihat"},
+    {"tick": 1440, "dur": 240, "part": "hihat"},
+    {"tick": 1680, "dur": 240, "part": "hihat"},
+    {"tick": 1920, "dur": 240, "part": "hihat"},
+    {"tick": 2160, "dur": 240, "part": "hihat"},
+    {"tick": 2400, "dur": 240, "part": "hihat"},
+    {"tick": 2640, "dur": 240, "part": "hihat"},
+    {"tick": 2880, "dur": 240, "part": "hihat"},
+    {"tick": 3120, "dur": 240, "part": "hihat"},
+    {"tick": 3360, "dur": 240, "part": "hihat"},
+    {"tick": 3600, "dur": 240, "part": "hihat"},
+    {"tick": 0, "dur": 480, "part": "kick"},
+    {"tick": 480, "dur": 480, "part": "kick"},
+    {"tick": 960, "dur": 480, "part": "kick"},
+    {"tick": 1440, "dur": 480, "part": "kick"},
+    {"tick": 1920, "dur": 480, "part": "kick"},
+    {"tick": 2400, "dur": 480, "part": "kick"},
+    {"tick": 2880, "dur": 480, "part": "kick"},
+    {"tick": 3360, "dur": 480, "part": "kick"}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "pickupTicks": 0,
+  "id": "drum-13-03",
+  "course": "drum",
+  "level": 13,
+  "title": "세컨드라인",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "recommendedBpm": 80,
+  "tempos": [70, 80, 90, 100],
+  "layering": [
+    ["snare"],
+    ["snare", "kick"]
+  ],
+  "notes": [
+    {"tick": 0, "dur": 360, "part": "snare", "accent": 2},
+    {"tick": 360, "dur": 120, "part": "snare", "accent": 0},
+    {"tick": 480, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 720, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 960, "dur": 240, "part": "snare", "accent": 0},
+    {"tick": 1200, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 1440, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 1680, "dur": 240, "part": "snare", "accent": 0},
+    {"tick": 1920, "dur": 360, "part": "snare", "accent": 2},
+    {"tick": 2280, "dur": 120, "part": "snare", "accent": 0},
+    {"tick": 2400, "dur": 240, "rest": true, "voice": 1},
+    {"tick": 2640, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 2880, "dur": 240, "part": "snare", "accent": 0},
+    {"tick": 3120, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 3360, "dur": 240, "part": "snare", "accent": 2},
+    {"tick": 3600, "dur": 240, "part": "snare", "accent": 0},
+    {"tick": 0, "dur": 480, "part": "kick"},
+    {"tick": 480, "dur": 240, "rest": true, "voice": 2},
+    {"tick": 720, "dur": 240, "part": "kick"},
+    {"tick": 960, "dur": 480, "part": "kick"},
+    {"tick": 1440, "dur": 480, "part": "kick"},
+    {"tick": 1920, "dur": 480, "part": "kick"},
+    {"tick": 2400, "dur": 240, "rest": true, "voice": 2},
+    {"tick": 2640, "dur": 240, "part": "kick"},
+    {"tick": 2880, "dur": 480, "part": "kick"},
+    {"tick": 3360, "dur": 480, "part": "kick"}
+  ]
+}

@@ -25,6 +25,8 @@ export interface ScoreHead {
   key: string;
   part?: DrumPart;
   articulation?: string;
+  /** 고스트 노트(accent 0): 이 머리만 괄호로 감싼다 */
+  ghost?: boolean;
   noteIndex: number;
 }
 
@@ -83,6 +85,7 @@ function headKey(part: DrumPart | undefined, articulation: string | undefined): 
   if (!part) return SINGLE_LINE_KEY;
   const info = PARTS[part];
   if (part === 'ride' && articulation === 'bell') return `${info.staffKey}/d2`;
+  if (part === 'snare' && articulation === 'cross-stick') return `${info.staffKey}/x3`; // 동그라미 친 ×
   return info.notehead === 'x' ? `${info.staffKey}/x2` : info.staffKey;
 }
 
@@ -110,6 +113,7 @@ export function buildScore(p: Pattern): Score {
             key: headKey(x.note.part, x.note.articulation),
             part: x.note.part,
             articulation: x.note.articulation,
+            ...(x.note.accent === 0 ? { ghost: true } : {}),
             noteIndex: x.index,
           }));
       // 화음 안의 악센트·스티킹은 가장 센 값 / 첫 값을 쓴다

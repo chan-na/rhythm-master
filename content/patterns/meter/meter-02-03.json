@@ -1,0 +1,26 @@
+{
+  "pickupTicks": 0,
+  "id": "meter-02-03",
+  "course": "meter",
+  "level": 2,
+  "title": "2분음표 뒤 8분음표",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "tempos": [60, 80, 100],
+  "recommendedBpm": 70,
+  "notes": [
+    {"tick": 0, "dur": 960},
+    {"tick": 960, "dur": 240},
+    {"tick": 1200, "dur": 240},
+    {"tick": 1440, "dur": 240},
+    {"tick": 1680, "dur": 240},
+    {"tick": 1920, "dur": 240},
+    {"tick": 2160, "dur": 240},
+    {"tick": 2400, "dur": 240},
+    {"tick": 2640, "dur": 240},
+    {"tick": 2880, "dur": 240},
+    {"tick": 3120, "dur": 240},
+    {"tick": 3360, "dur": 240},
+    {"tick": 3600, "dur": 240}
+  ]
+}

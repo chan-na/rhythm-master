@@ -9,6 +9,7 @@ import {
   Beam,
   Dot,
   Formatter,
+  ModifierPosition,
   Parenthesis,
   Renderer,
   Stave,
@@ -23,6 +24,8 @@ import type { Score, ScoreEntry, ScoreVoice } from '../schema/score.ts';
 /** 오선 간격(px) 기준 최소 가독 배율. 기본 간격 10px × 0.65 = 6.5px */
 export const MIN_SCALE = 0.65;
 const STAVE_HEIGHT = 150;
+/** 발 성부(아래 기둥) 잇단음표 괄호가 보표 아래로 내려갈 때 더하는 높이 */
+const BOTTOM_TUPLET_ROOM = 40;
 const STAVE_TOP = 40;
 const FIRST_BAR_EXTRA = 70; // 음자리표·박자표 자리
 const BAR_PADDING = 24;
@@ -78,8 +81,11 @@ function buildNote(e: ScoreEntry, v: ScoreVoice, dim: Set<number> | undefined, s
   if (e.dots) Dot.buildAndAttach([note], { all: true });
   if (!e.rest) {
     if (e.accent === 2) note.addModifier(new Articulation('a>').setPosition(v.stem === 'up' ? 3 : 4));
-    if (e.accent === 0) Parenthesis.buildAndAttach([note]);
     e.heads.forEach((h, i) => {
+      if (h.ghost) {
+        note.addModifier(new Parenthesis(ModifierPosition.LEFT), i);
+        note.addModifier(new Parenthesis(ModifierPosition.RIGHT), i);
+      }
       if (h.part === 'hihat' && h.articulation === 'open') note.addModifier(new Articulation('ah').setPosition(3), i);
     });
     if (sticking && e.sticking) note.addModifier(new Annotation(e.sticking).setVerticalJustification(Annotation.VerticalJustify.TOP));
@@ -118,7 +124,7 @@ export function renderScore(container: HTMLElement, score: Score, opts: RenderOp
   score.voices.forEach((v, vi) => {
     for (const t of v.tuplets) {
       const notes = t.entries.map((i) => staveNotes[vi][i]);
-      tuplets.push(new Tuplet(notes, { numNotes: t.num, notesOccupied: t.den, ratioed: false, bracketed: notes.some((n) => n.isRest()) || !v.beams.some((b) => t.entries.every((i) => b.includes(i))) }));
+      tuplets.push(new Tuplet(notes, { numNotes: t.num, notesOccupied: t.den, ratioed: false, location: v.stem === 'up' ? Tuplet.LOCATION_TOP : Tuplet.LOCATION_BOTTOM, bracketed: notes.some((n) => n.isRest()) || !v.beams.some((b) => t.entries.every((i) => b.includes(i))) }));
     }
     for (const b of v.beams) beams.push(new Beam(b.map((i) => staveNotes[vi][i])));
   });
@@ -137,7 +143,8 @@ export function renderScore(container: HTMLElement, score: Score, opts: RenderOp
   // 넓으면 폭을 채우고, 좁으면 축소하고, 최소 크기 아래면 자연 폭 그대로(가로 스크롤 + 가로 모드 권유)
   const logicalWidth = tooNarrow ? natural : opts.width / useScale;
   const renderer = new Renderer(container as HTMLDivElement, Renderer.Backends.SVG);
-  renderer.resize(Math.round(logicalWidth * useScale), Math.round(STAVE_HEIGHT * useScale));
+  const height = STAVE_HEIGHT + (score.voices.some((v) => v.stem === 'down' && v.tuplets.length > 0) ? BOTTOM_TUPLET_ROOM : 0);
+  renderer.resize(Math.round(logicalWidth * useScale), Math.round(height * useScale));
   const ctx = renderer.getContext();
   ctx.scale(useScale, useScale);
 
@@ -199,5 +206,11 @@ export function renderScore(container: HTMLElement, score: Score, opts: RenderOp
 
   const svg = container.querySelector('svg') as SVGSVGElement;
   svg.setAttribute('role', 'img');
-  return { svg, width: logicalWidth * useScale, height: STAVE_HEIGHT * useScale, scale: useScale, tooNarrow, anchors, noteHeads, startX };
+  // 스티킹(R/L)은 빔·기둥과 겹치지 않게 맨 위 한 줄에 맞춘다
+  const sticks = [...svg.querySelectorAll<SVGTextElement>('.vf-annotation text')];
+  if (sticks.length) {
+    const top = Math.min(...sticks.map((t) => Number(t.getAttribute('y'))));
+    for (const t of sticks) t.setAttribute('y', String(top));
+  }
+  return { svg, width: logicalWidth * useScale, height: height * useScale, scale: useScale, tooNarrow, anchors, noteHeads, startX };
 }

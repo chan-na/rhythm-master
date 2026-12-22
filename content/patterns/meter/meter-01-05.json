@@ -1,0 +1,23 @@
+{
+  "pickupTicks": 0,
+  "id": "meter-01-05",
+  "course": "meter",
+  "level": 1,
+  "title": "4마디 4분음표",
+  "timeSignature": "4/4",
+  "bars": 4,
+  "tempos": [60, 80, 100],
+  "recommendedBpm": 70,
+  "notes": [
+    {"tick": 0, "dur": 480},
+    {"tick": 480, "dur": 480},
+    {"tick": 960, "dur": 480},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 960},
+    {"tick": 2880, "dur": 960},
+    {"tick": 3840, "dur": 480},
+    {"tick": 4320, "dur": 480},
+    {"tick": 4800, "dur": 960},
+    {"tick": 5760, "dur": 1920}
+  ]
+}

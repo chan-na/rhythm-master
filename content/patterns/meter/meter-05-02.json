@@ -1,0 +1,17 @@
+{
+  "pickupTicks": 0,
+  "id": "meter-05-02",
+  "course": "meter",
+  "level": 5,
+  "title": "점2분음표",
+  "timeSignature": "4/4",
+  "bars": 2,
+  "tempos": [60, 80, 100],
+  "recommendedBpm": 70,
+  "notes": [
+    {"tick": 0, "dur": 1440},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 1440},
+    {"tick": 3360, "dur": 480}
+  ]
+}

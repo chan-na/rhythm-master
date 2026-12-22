@@ -1,6 +1,7 @@
 // 앱 화면(구현 순서 6): 홈(코스·단계 목록) → 연습 화면(악보·커서·패드·판정·결과).
 // 화면 디자인은 나중에 다듬는다(7장: 디자인 단계). 여기서는 필요한 요소와 상태별 노출을 갖춘다.
 import type { AudioEngine } from '../audio/engine.ts';
+import { stageOf } from '../content/courses.ts';
 import { PATTERNS } from '../content/index.ts';
 import { Session, allParts, worstBar } from '../game/session.ts';
 import { buildRecord, type AttemptRecord } from '../game/record.ts';
@@ -40,11 +41,47 @@ function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
+/** 드럼 코스에서 결과가 나쁘면 선행 박자 연습을 다시 권한다(5.4: 안내이지 잠금이 아니다). */
+function prereqHint(p: Pattern, starCount: number): string {
+  if (p.course !== 'drum' || starCount > 0) return '';
+  const st = stageOf('drum', p.level);
+  if (!st?.meterPrereq?.length) return '';
+  return `<p class="note">박이 잘 안 맞으면 박자 연습 ${st.meterPrereq.join('·')}단계를 먼저 해 보세요.</p>`;
+}
+
 function stars(n: number): string {
   return '★'.repeat(n) + '☆'.repeat(3 - n);
 }
 
 // ── 홈 ──────────────────────────────────────────────
+function patternButton(p: Pattern): string {
+  const b = best[p.id];
+  return `<li><button type="button" class="pattern" data-id="${esc(p.id)}"><span class="ttl">${esc(p.title ?? p.id)}</span> <span class="stars" aria-label="별 ${b?.stars ?? 0}개">${stars(b?.stars ?? 0)}</span>${b?.sight ? ' <span class="badge">초견</span>' : ''}</button></li>`;
+}
+
+/** 코스 한 개: 단계별로 접어 두고, 아직 다 못 깬 첫 단계만 펼친다. */
+function courseSection(course: string): string {
+  const list = PATTERNS.filter((p) => p.course === course);
+  const levels = [...new Set(list.map((p) => p.level ?? 0))].sort((a, b) => a - b);
+  let opened = false;
+  const stagesHtml = levels
+    .map((lv) => {
+      const ps = list.filter((p) => (p.level ?? 0) === lv);
+      const cleared = ps.filter((p) => (best[p.id]?.stars ?? 0) > 0).length;
+      const st = stageOf(course as Pattern['course'], lv);
+      const open = !opened && cleared < ps.length;
+      if (open) opened = true;
+      const prereq = st?.meterPrereq?.length ? `<p class="note">먼저 해 보면 좋은 박자 연습: ${st.meterPrereq.join('·')}단계</p>` : '';
+      return `<details class="stage" data-level="${lv}" ${open ? 'open' : ''}>
+        <summary><span class="lv">${lv}단계</span> <span class="ttl">${esc(st?.title ?? '')}</span> <span class="count">${cleared}/${ps.length}</span></summary>
+        ${st ? `<p class="about">${esc(st.about)}</p>` : ''}${prereq}
+        <ol class="levels">${ps.map(patternButton).join('')}</ol>
+      </details>`;
+    })
+    .join('');
+  return `<section class="course"><h2>${COURSE_LABEL[course]}</h2>${stagesHtml}</section>`;
+}
+
 export async function mountApp(root: HTMLElement): Promise<void> {
   try {
     store = await Store.open();
@@ -66,16 +103,7 @@ export async function mountApp(root: HTMLElement): Promise<void> {
         ${settings.calibration.calibrated ? '' : '<p class="calib-hint">소리·화면 지연을 아직 안 맞췄어요. <a href="tools/input.html">캘리브레이션</a>을 하면 판정이 정확해져요.</p>'}
         ${storageError ? `<p class="calib-hint bad">${esc(storageError)}</p>` : ''}
       </header>
-      ${courses
-        .map(
-          (c) => `<section class="course"><h2>${COURSE_LABEL[c]}</h2><ol class="levels">${PATTERNS.filter((p) => p.course === c)
-            .map((p) => {
-              const b = best[p.id];
-              return `<li><button type="button" class="pattern" data-id="${esc(p.id)}"><span class="lv">${p.level ?? ''}단계</span> <span class="ttl">${esc(p.title ?? p.id)}</span> <span class="stars" aria-label="별 ${b?.stars ?? 0}개">${stars(b?.stars ?? 0)}</span>${b?.sight ? ' <span class="badge">초견</span>' : ''}</button></li>`;
-            })
-            .join('')}</ol></section>`,
-        )
-        .join('')}
+      ${courses.map((c) => courseSection(c)).join('')}
       <section class="backup">
         <h2>기록</h2>
         <p class="note">기록은 이 브라우저에만 저장돼요. 다른 기기로 옮기거나 백업하려면 내보내기 파일을 쓰세요.</p>
@@ -278,6 +306,7 @@ function openPractice(root: HTMLElement, base: Pattern, back: () => void): void 
         <p>정확도 <b>${Math.round(summary.accuracy * 100)}%</b> · Perfect 비율 ${Math.round(summary.perfectRate * 100)}% · 최대 콤보 ${summary.maxCombo} · 점수 ${summary.score}</p>
         ${partLine ? `<p class="note">${partLine}</p>` : ''}
         <p class="note">● Perfect ${t.perfect} · ◆ Good ${t.good} · ▲ 너무 빠름 ${t.earlyMiss} · ▼ 너무 늦음 ${t.lateMiss} · ✕ Miss ${t.miss}${isParts ? ` · ⇄ 파트 착오 ${t.wrongPart}` : ''} · ⚠ 과잉 ${t.extra}</p>
+        ${prereqHint(base, record.result.stars)}
         ${!record.fullParts ? '<p class="note">부분 연습이라 별점·진도에는 들어가지 않아요. 모든 파트를 쳐서 통과해 보세요.</p>' : ''}
         ${drift.partHabit.length ? `<p class="note">${drift.partHabit.map((p) => PARTS[p].label).join('·')}이(가) 다른 파트와 다르게 ${(record.offsetByPartMs[drift.partHabit[0]] ?? 0) > 0 ? '늦어요' : '빨라요'}. 그 파트만 골라 연습해 보세요.</p>` : ''}
         <div class="row">

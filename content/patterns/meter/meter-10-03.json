@@ -1,0 +1,21 @@
+{
+  "pickupTicks": 1680,
+  "id": "meter-10-03",
+  "course": "meter",
+  "level": 10,
+  "title": "8분 여린내기",
+  "timeSignature": "4/4",
+  "bars": 3,
+  "tempos": [60, 80, 100],
+  "recommendedBpm": 70,
+  "notes": [
+    {"tick": 1680, "dur": 240},
+    {"tick": 1920, "dur": 480},
+    {"tick": 2400, "dur": 480},
+    {"tick": 2880, "dur": 480},
+    {"tick": 3360, "dur": 480},
+    {"tick": 3840, "dur": 480},
+    {"tick": 4320, "dur": 480},
+    {"tick": 4800, "dur": 960}
+  ]
+}
