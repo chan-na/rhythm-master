@@ -1,0 +1,153 @@
+// 내부 패턴 도구(6.5): JSON 입력 → 불변식 검증 + value·tags 추론 + 파트 × 시간 격자 미리보기.
+// 악보 렌더(VexFlow)와 재생은 구현 순서 2·5에서 이 화면에 붙인다.
+import '../style.css';
+import './pattern.css';
+import { PATTERNS } from '../content/index.ts';
+import { PARTS } from '../schema/constants.ts';
+import { columnsByVoice, judgeableNotes, meterOf, modeOf } from '../schema/derive.ts';
+import { annotatePattern } from '../schema/infer.ts';
+import type { Pattern } from '../schema/types.ts';
+import { validatePattern } from '../schema/validate.ts';
+
+const root = document.querySelector<HTMLElement>('#tool')!;
+root.innerHTML = `
+  <header class="tool-head">
+    <h1>패턴 도구</h1>
+    <p>패턴 JSON을 붙여 넣으면 불변식 I1~I19를 검사하고, value·tags를 추론하고, 격자로 보여줘요.</p>
+  </header>
+  <div class="tool-grid">
+    <section>
+      <label>예시 불러오기
+        <select id="sample"><option value="">— 고르기 —</option>${PATTERNS.map((p) => `<option value="${p.id}">${p.id} ${p.title ?? ''}</option>`).join('')}</select>
+      </label>
+      <textarea id="src" spellcheck="false" aria-label="패턴 JSON"></textarea>
+      <div class="row">
+        <button id="check" type="button">검사</button>
+        <button id="fill" type="button">value·tags 채우기</button>
+      </div>
+    </section>
+    <section>
+      <div id="result" aria-live="polite"></div>
+      <div id="grid"></div>
+    </section>
+  </div>
+`;
+
+const src = root.querySelector<HTMLTextAreaElement>('#src')!;
+const result = root.querySelector<HTMLElement>('#result')!;
+const grid = root.querySelector<HTMLElement>('#grid')!;
+const sample = root.querySelector<HTMLSelectElement>('#sample')!;
+
+function esc(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+}
+
+function pretty(p: Pattern): string {
+  const { notes, ...head } = p;
+  const lines = Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
+  return `{\n${lines.join('\n')}\n  "notes": [\n${notes.map((n) => '    ' + JSON.stringify(n)).join(',\n')}\n  ]\n}\n`;
+}
+
+function parse(): Pattern | null {
+  try {
+    return JSON.parse(src.value);
+  } catch (e) {
+    result.innerHTML = `<p class="bad">JSON을 읽을 수 없어요: ${esc((e as Error).message)}</p>`;
+    grid.innerHTML = '';
+    return null;
+  }
+}
+
+function check(): void {
+  const p = parse();
+  if (!p) return;
+  const r = validatePattern(p);
+  const list = (items: typeof r.errors, cls: string) =>
+    items.map((e) => `<li class="${cls}"><b>${e.code}</b> ${esc(e.message)}</li>`).join('');
+  if (!r.ok) {
+    result.innerHTML = `<p class="bad">오류 ${r.errors.length}개</p><ul>${list(r.errors, 'bad')}${list(r.warnings, 'warn')}</ul>`;
+    grid.innerHTML = '';
+    return;
+  }
+  const j = judgeableNotes(p);
+  const counts = [...j.entries()].map(([k, l]) => (k === 'all' ? `${l.length}타` : `${PARTS[k].label} ${l.length}`)).join(' · ');
+  const m = meterOf(p)!;
+  result.innerHTML = `<p class="good">통과 · ${modeOf(p) === 'parts' ? '파트 모드' : '단일 성부'} · ${p.timeSignature} · ${p.bars}마디 · 카운트인 ${m.countInBeats}박 · ${counts}</p>${
+    r.warnings.length ? `<ul>${list(r.warnings, 'warn')}</ul>` : ''
+  }`;
+  drawGrid(annotatePattern(p));
+}
+
+/** 행 = 파트(단일 성부면 한 줄), 열 = 가장 짧은 간격의 칸. 칸 안에 value 약어와 태그를 보인다. */
+function drawGrid(p: Pattern): void {
+  const m = meterOf(p)!;
+  const step = gcdAll(p.notes.flatMap((n) => [n.tick, n.dur]).concat(m.barTicks, m.beatUnitTicks));
+  const end = p.bars * m.barTicks;
+  const cols: number[] = [];
+  for (let t = 0; t < end; t += step) cols.push(t);
+  const rows: { label: string; match: (i: number) => boolean }[] =
+    modeOf(p) === 'parts'
+      ? Object.values(PARTS)
+          .filter((info) => p.notes.some((n) => n.part === info.part))
+          .map((info) => ({ label: info.label, match: (i: number) => p.notes[i].part === info.part }))
+      : [{ label: '리듬', match: () => true }];
+  const byTick = new Map<number, number[]>();
+  p.notes.forEach((n, i) => {
+    if (!byTick.has(n.tick)) byTick.set(n.tick, []);
+    byTick.get(n.tick)!.push(i);
+  });
+  const restsByVoice = [...columnsByVoice(p).values()].flatMap((list) => list.filter((c) => c.members[0].note.rest).map((c) => c.tick));
+  const head = cols
+    .map((t) => {
+      const bar = t % m.barTicks === 0;
+      const beat = m.beatStarts.includes(((t % m.barTicks) + m.barTicks) % m.barTicks);
+      return `<th class="${bar ? 'bar' : beat ? 'beat' : ''}">${bar ? Math.floor(t / m.barTicks) + 1 : beat ? '·' : ''}</th>`;
+    })
+    .join('');
+  const body = rows
+    .map((row) => {
+      const cells = cols
+        .map((t) => {
+          const hit = (byTick.get(t) ?? []).find((i) => !p.notes[i].rest && row.match(i));
+          const bar = t % m.barTicks === 0 ? 'bar' : '';
+          if (hit === undefined) {
+            const rest = modeOf(p) === 'single' && restsByVoice.includes(t);
+            return `<td class="${bar}${rest ? ' rest' : ''}">${rest ? '𝄽' : ''}</td>`;
+          }
+          const n = p.notes[hit];
+          const cont = n.tags?.includes('tie-continuation');
+          const title = `tick ${n.tick} · ${n.value} · ${(n.tags ?? []).join(', ') || '태그 없음'}`;
+          return `<td class="${bar} ${cont ? 'cont' : 'hit'}${n.accent === 0 ? ' ghost' : ''}" title="${esc(title)}">${cont ? '⌒' : '●'}</td>`;
+        })
+        .join('');
+      return `<tr><th scope="row">${row.label}</th>${cells}</tr>`;
+    })
+    .join('');
+  grid.innerHTML = `<p class="note">한 칸 = ${step} tick. 칸에 마우스를 올리면 value·tags가 보여요.</p>
+    <div class="scroll"><table><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? Math.abs(a) : gcd(b, a % b);
+}
+function gcdAll(xs: number[]): number {
+  return xs.filter((x) => x > 0).reduce((a, b) => gcd(a, b), 0) || 480;
+}
+
+root.querySelector('#check')!.addEventListener('click', check);
+root.querySelector('#fill')!.addEventListener('click', () => {
+  const p = parse();
+  if (!p) return;
+  if (!validatePattern(p).ok) return check();
+  src.value = pretty(annotatePattern(p, { overwriteValue: true }));
+  check();
+});
+sample.addEventListener('change', () => {
+  const p = PATTERNS.find((x) => x.id === sample.value);
+  if (!p) return;
+  src.value = pretty(p);
+  check();
+});
+
+sample.value = PATTERNS[0]?.id ?? '';
+sample.dispatchEvent(new Event('change'));

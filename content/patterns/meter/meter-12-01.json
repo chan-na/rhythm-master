@@ -1,0 +1,21 @@
+{
+  "id": "meter-12-01",
+  "course": "meter",
+  "level": 12,
+  "title": "6/8",
+  "timeSignature": "6/8",
+  "beatUnit": "dotted-quarter",
+  "bars": 2,
+  "pickupTicks": 0,
+  "recommendedBpm": 50,
+  "tempos": [40, 50, 60],
+  "notes": [
+    {"tick": 0, "dur": 240},
+    {"tick": 240, "dur": 240},
+    {"tick": 480, "dur": 240},
+    {"tick": 720, "dur": 720},
+    {"tick": 1440, "dur": 480},
+    {"tick": 1920, "dur": 240},
+    {"tick": 2160, "dur": 720}
+  ]
+}

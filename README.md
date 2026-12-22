@@ -3,7 +3,7 @@
 드럼 악보를 읽고, 파트(킥·스네어·하이햇 등)마다 정확한 박자에 쳐서 그루브와 리듬을 익히는 웹 연습 앱이에요.
 
 - 사이트: https://chan-na.github.io/rhythm-master/
-- 지금 상태: 준비 중 화면만 있어요. 기능은 기획 문서 9장의 구현 순서대로 만들어 갈 예정이에요.
+- 지금 상태: 기획 문서 9장 구현 순서대로 만들고 있어요. 진행 상황은 아래 표를 봐 주세요.
 
 ## 기획 문서
 
@@ -13,6 +13,24 @@
 | [docs/plan/RhythmMaster_리듬연습_커리큘럼.md](docs/plan/RhythmMaster_리듬연습_커리큘럼.md) | 장르별 리듬 연습 커리큘럼 |
 | [docs/plan/archive/](docs/plan/archive/) | 기획 문서에 이미 합쳐진 2026년 7월 개정안(기록용) |
 
+## 구현 진행
+
+| 순서 | 만드는 것 | 상태 |
+|---|---|---|
+| 1 | 스키마·검증기·도구 | 완료 — `src/schema/`, `npm run patterns`, [패턴 도구](https://chan-na.github.io/rhythm-master/tools/pattern.html) |
+| 2 | 클록·오디오 | 다음 |
+| 3~12 | 입력·캘리브레이션 → 판정 엔진 → 악보·커서 → 게임 루프 → 저장·계측 → 콘텐츠 → 학습 기능 → 랜덤 생성 → 리듬 연습 심화 → 마감 | 예정 |
+
+실기기·사람 귀로만 확인할 수 있는 항목은 [docs/device-tests.md](docs/device-tests.md)에 모아 두고 한 번에 확인해요.
+
+## 패턴 만들기
+
+패턴은 `content/patterns/<코스>/<id>.json`에 둬요. 형식은 기획 문서 6장(결정 1~8, 불변식 I1~I19)을 따라요.
+
+- `value`·`tags`는 비워 둬도 돼요. 불러올 때 자동으로 추론하고, 직접 적은 태그(자동 태그 목록 밖)는 그대로 남아요.
+- `npm run patterns`가 모든 패턴을 검사해요. 특정 파일만 보려면 `npm run patterns -- 파일.json`, 추론 결과까지 보려면 `npm run patterns -- --show 파일.json`.
+- 브라우저에서는 `/tools/pattern.html` 패턴 도구로 붙여 넣고 바로 검사할 수 있어요.
+
 ## 개발
 
 Node 22 이상이 필요해요.
@@ -20,6 +38,8 @@ Node 22 이상이 필요해요.
 ```bash
 npm install
 npm run dev      # http://localhost:5173/rhythm-master/
+npm test         # 단위 테스트(vitest)
+npm run patterns # 패턴 검사
 npm run build    # 타입 검사 + dist/ 생성
 npm run preview  # 빌드 결과 미리 보기
 ```
@@ -28,7 +48,7 @@ npm run preview  # 빌드 결과 미리 보기
 
 `main`에 push하면 GitHub Actions(`.github/workflows/deploy.yml`)가 빌드해서 GitHub Pages에 올려요. 저장소 Settings → Pages의 Source가 **GitHub Actions**여야 해요.
 
-Pull request에서는 빌드만 확인하고 배포하지 않아요.
+Pull request에서는 테스트·패턴 검사·빌드만 확인하고 배포하지 않아요.
 
 ## 기술 스택
 
